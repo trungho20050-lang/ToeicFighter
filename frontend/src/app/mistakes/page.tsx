@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookX, CheckCircle2, Sparkles, RotateCcw } from "lucide-react";
+import { BookX, CheckCircle2, Sparkles, RotateCcw, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/api";
 import { AiTrapExplanationCard } from "@/components/AiTrapExplanationCard";
 import { QuickQuestion } from "@/components/QuickQuestion";
@@ -114,7 +114,7 @@ export default function MistakesPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="badge bg-brand-100 text-brand-700">Part {m.partNumber}</span>
-                  <span className="badge bg-rose-100 text-rose-700">🪤 {m.trapNameVi}</span>
+                  <span className="badge bg-rose-100 text-rose-700"><ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> {m.trapNameVi}</span>
                   <span className={cn("badge", m.masteryLevel >= 5 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800")}>
                     Thành thạo: {m.masteryLevel}/5
                   </span>

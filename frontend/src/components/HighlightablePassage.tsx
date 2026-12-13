@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Eraser } from "lucide-react";
 import { applyHighlight, clearHighlight, type HlColor } from "@/lib/highlight";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 interface Props {
   html?: string | null;
@@ -24,7 +25,7 @@ export function HighlightablePassage({ html, initialHtml, onChange, className }:
   const rangeRef = useRef<Range | null>(null);
 
   useEffect(() => {
-    if (ref.current) ref.current.innerHTML = initialHtml ?? html ?? "";
+    if (ref.current) ref.current.innerHTML = sanitizeHtml(initialHtml ?? html ?? "");
     setBar(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);

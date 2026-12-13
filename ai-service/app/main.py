@@ -13,7 +13,7 @@ from app.schemas import (
     VocabLookupResponse,
 )
 from app.services.irt_engine import diagnose_placement, update_theta
-from app.services.mistake_analyzer import analyze_mistake
+from app.services.mistake_analyzer import analyze_mistake, get_cost_summary
 from app.services.vocab_helper import lookup_vocab
 
 load_dotenv()
@@ -28,7 +28,7 @@ def health():
         llm = "gemini"
     elif os.getenv("OPENAI_API_KEY", "").strip():
         llm = "openai"
-    return {"status": "ok", "llm": llm}
+    return {"status": "ok", "llm": llm, "cost": get_cost_summary()}
 
 
 @app.post("/ai/explain-mistake", response_model=ExplainMistakeResponse)

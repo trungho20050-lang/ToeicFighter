@@ -29,6 +29,41 @@ public class PlacementController : ApiBase
     public PlacementController(AppDbContext db, SignedMediaService media, AiSidecarClient ai, AttemptService svc)
     { _db = db; _media = media; _ai = ai; _svc = svc; }
 
+    private async Task<IActionResult?> CheckQuickTestEligibilityAsync()
+    {
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == UserId);
+        if (user == null) return Unauthorized();
+        if (user.AuthProvider != "GOOGLE")
+            return StatusCode(403, new { code = "google_auth_required", message = "Bạn cần đăng nhập bằng Google để làm bài Test nhanh." });
+        if (!user.PhoneVerified || string.IsNullOrWhiteSpace(user.PhoneNumber))
+            return StatusCode(403, new { code = "phone_verification_required", message = "Bạn cần thêm và xác thực số điện thoại bằng mã OTP trước khi làm Test nhanh." });
+        return null;
+    }
+
+    [HttpPost("/api/quick-test/start")]
+    public async Task<IActionResult> QuickTestStart()
+    {
+        var gate = await CheckQuickTestEligibilityAsync();
+        if (gate != null) return gate;
+        return await Start();
+    }
+
+    [HttpPost("/api/quick-test/{attemptId:int}/answer")]
+    public async Task<IActionResult> QuickTestAnswer(int attemptId, PlacementAnswerRequest r)
+    {
+        var gate = await CheckQuickTestEligibilityAsync();
+        if (gate != null) return gate;
+        return await Answer(attemptId, r);
+    }
+
+    [HttpPost("/api/quick-test/{attemptId:int}/complete")]
+    public async Task<IActionResult> QuickTestComplete(int attemptId)
+    {
+        var gate = await CheckQuickTestEligibilityAsync();
+        if (gate != null) return gate;
+        return await Complete(attemptId);
+    }
+
     private IQueryable<Question> Pool() => _db.Questions.Include(q => q.Group).ThenInclude(g => g!.Part).ThenInclude(p => p!.Exam)
         .Where(q => q.Group!.Part!.Exam!.Status == "PUBLISHED");
 

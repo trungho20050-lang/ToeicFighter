@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
     public DbSet<SrsFlashcard> SrsFlashcards => Set<SrsFlashcard>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<QuestionReport> QuestionReports => Set<QuestionReport>();
+    public DbSet<PhoneOtp> PhoneOtps => Set<PhoneOtp>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -37,5 +38,6 @@ public class AppDbContext : DbContext
         b.Entity<MistakeLog>().HasIndex(m => new { m.UserId, m.QuestionId }).IsUnique();
         b.Entity<MistakeLog>().HasOne(m => m.Question).WithMany().HasForeignKey(m => m.QuestionId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<SrsFlashcard>().HasIndex(c => new { c.UserId, c.DueAt });
+        b.Entity<PhoneOtp>().HasIndex(o => new { o.UserId, o.PhoneNumber, o.CreatedAt });
     }
 }

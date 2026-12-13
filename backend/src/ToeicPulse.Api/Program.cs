@@ -1,6 +1,7 @@
-using System.Text;
+using System.Diagnostics;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using ToeicPulse.Api.Data;
@@ -17,8 +18,22 @@ var jwt = new JwtOptions();
 cfg.GetSection("Jwt").Bind(jwt);
 var media = new MediaOptions();
 cfg.GetSection("Media").Bind(media);
+
+if (builder.Environment.IsProduction())
+{
+    if (jwt.Secret.StartsWith("change-me", StringComparison.OrdinalIgnoreCase) || jwt.Secret.Length < 32)
+        throw new InvalidOperationException("Production requires a strong Jwt:Secret (>= 32 chars) via environment variables.");
+    if (media.SigningKey.StartsWith("change-me", StringComparison.OrdinalIgnoreCase) || media.SigningKey.Length < 32)
+        throw new InvalidOperationException("Production requires a strong Media:SigningKey (>= 32 chars) via environment variables.");
+}
+
 builder.Services.AddSingleton(jwt);
 builder.Services.AddSingleton(media);
+var sms = new SmsOptions();
+cfg.GetSection("SMS").Bind(sms);
+builder.Services.AddSingleton(sms);
+builder.Services.AddHttpClient<ISmsOtpSender, SmsOtpSender>();
+builder.Services.AddScoped<OtpService>();
 builder.Services.AddSingleton(new SignedMediaService(media));
 builder.Services.AddSingleton<JwtTokenService>();
 
@@ -48,6 +63,27 @@ builder.Services.AddScoped<ExplanationService>();
 builder.Services.AddScoped<AttemptService>();
 builder.Services.AddScoped<ExamImporterService>();
 
+// ---- Rate Limiting (security-review skill) ----
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+    {
+        var ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "local";
+        var path = ctx.Request.Path.Value ?? "";
+        var isExpensive = path.StartsWith("/api/ai/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/auth/", StringComparison.OrdinalIgnoreCase);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: $"{ip}:{(isExpensive ? "strict" : "std")}",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = isExpensive ? 60 : 240,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            });
+    });
+});
+
 // ---- Auth ----
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
@@ -69,7 +105,22 @@ builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Pr
 
 var app = builder.Build();
 
+// ---- Request timing middleware (dotnet-patterns skill, no sensitive data logged) ----
+app.Use(async (ctx, next) =>
+{
+    var sw = Stopwatch.StartNew();
+    try { await next(); }
+    finally
+    {
+        sw.Stop();
+        var log = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("HttpTiming");
+        log.LogInformation("{Method} {Path} -> {StatusCode} ({ElapsedMs}ms)",
+            ctx.Request.Method, ctx.Request.Path.Value, ctx.Response.StatusCode, sw.ElapsedMilliseconds);
+    }
+});
+
 app.UseCors();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

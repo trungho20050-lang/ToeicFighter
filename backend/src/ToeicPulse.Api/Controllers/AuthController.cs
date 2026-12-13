@@ -20,7 +20,8 @@ public class AuthController : ApiBase
 {
     private readonly AppDbContext _db;
     private readonly JwtTokenService _jwt;
-    public AuthController(AppDbContext db, JwtTokenService jwt) { _db = db; _jwt = jwt; }
+    private readonly OtpService _otp;
+    public AuthController(AppDbContext db, JwtTokenService jwt, OtpService otp) { _db = db; _jwt = jwt; _otp = otp; }
 
     private async Task<AuthResult> IssueAsync(User u)
     {
@@ -66,13 +67,44 @@ public class AuthController : ApiBase
         {
             user = new User
             {
-                Email = email, FullName = string.IsNullOrWhiteSpace(r.FullName) ? "Google User" : r.FullName.Trim(),
+                Email = email,
+                FullName = string.IsNullOrWhiteSpace(r.FullName) ? "Google User" : r.FullName.Trim(),
+                AuthProvider = "GOOGLE",
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"))
             };
             _db.Users.Add(user);
             await _db.SaveChangesAsync();
         }
+        else if (user.AuthProvider != "GOOGLE")
+        {
+            user.AuthProvider = "GOOGLE";
+            await _db.SaveChangesAsync();
+        }
         return Ok(await IssueAsync(user));
+    }
+
+    [Authorize, HttpPost("auth/phone/send-otp")]
+    public async Task<IActionResult> SendPhoneOtp(SendOtpRequest r, CancellationToken ct)
+    {
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == UserId, ct);
+        if (user == null) return Unauthorized();
+        if (user.AuthProvider != "GOOGLE")
+            return StatusCode(403, new { code = "google_auth_required", message = "Vui lòng đăng nhập bằng tài khoản Google trước khi xác thực số điện thoại." });
+
+        var (status, body) = await _otp.SendAsync(UserId, r.PhoneNumber, ct);
+        return StatusCode(status, body);
+    }
+
+    [Authorize, HttpPost("auth/phone/verify-otp")]
+    public async Task<IActionResult> VerifyPhoneOtp(VerifyOtpRequest r, CancellationToken ct)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == UserId, ct);
+        if (user == null) return Unauthorized();
+        if (user.AuthProvider != "GOOGLE")
+            return StatusCode(403, new { code = "google_auth_required", message = "Vui lòng đăng nhập bằng tài khoản Google trước khi xác thực số điện thoại." });
+
+        var (status, body) = await _otp.VerifyAsync(user, r.PhoneNumber, r.Code, ct);
+        return StatusCode(status, body);
     }
 
     [HttpPost("auth/refresh")]

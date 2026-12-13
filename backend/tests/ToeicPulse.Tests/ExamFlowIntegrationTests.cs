@@ -16,17 +16,13 @@ public class ToeicWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         var examsPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "content", "exams"));
-        builder.ConfigureAppConfiguration((_, cfg) =>
-        {
-            cfg.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Database:Provider"] = "Sqlite",
-                ["Database:ConnectionString"] = $"Data Source={_dbPath}",
-                ["Cache:Provider"] = "Memory",
-                ["AiSidecar:BaseUrl"] = "http://127.0.0.1:59999",
-                ["Content:ExamsPath"] = examsPath,
-            });
-        });
+        builder.UseSetting("Database:Provider", "Sqlite");
+        builder.UseSetting("Database:ConnectionString", $"Data Source={_dbPath}");
+        builder.UseSetting("Cache:Provider", "Memory");
+        builder.UseSetting("AiSidecar:BaseUrl", "http://127.0.0.1:59999");
+        builder.UseSetting("Content:ExamsPath", examsPath);
+        builder.UseSetting("Jwt:Secret", "integration-test-jwt-secret-key-32-chars-minimum!");
+        builder.UseSetting("Media:SigningKey", "integration-test-media-signing-key-32-chars-min!");
     }
 
     public Task InitializeAsync() => Task.CompletedTask;

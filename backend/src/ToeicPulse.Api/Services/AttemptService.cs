@@ -16,7 +16,7 @@ public class AttemptService
         _db = db; _media = media; _expl = expl;
     }
 
-    public static UserDto ToDto(User u) => new(u.Id, u.Email, u.FullName, u.Role, u.Tier, u.TargetScore, u.ExamDate, u.StreakDays, u.HasCompletedPlacement);
+    public static UserDto ToDto(User u) => new(u.Id, u.Email, u.FullName, u.Role, u.Tier, u.TargetScore, u.ExamDate, u.StreakDays, u.HasCompletedPlacement, u.AuthProvider, u.PhoneNumber, u.PhoneVerified);
 
     public IQueryable<Exam> ExamGraph() =>
         _db.Exams.Include(e => e.Parts.OrderBy(p => p.PartNumber)).ThenInclude(p => p.Groups.OrderBy(g => g.OrderNo)).ThenInclude(g => g.Questions.OrderBy(q => q.OrderNo));

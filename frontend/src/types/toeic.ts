@@ -4,6 +4,16 @@ export interface User {
   id: Id; email: string; fullName: string; role: Role; tier: string;
   targetScore: number | null; examDate: string | null; streakDays: number;
   hasCompletedPlacement: boolean;
+  authProvider?: "LOCAL" | "GOOGLE";
+  phoneNumber?: string | null;
+  phoneVerified?: boolean;
+}
+export interface SendOtpResult {
+  maskedPhone: string;
+  expiresInSec: number;
+  cooldownSec: number;
+  deliveryMode: string;
+  devOtpPreview?: string | null;
 }
 export interface AuthResult { accessToken: string; refreshToken: string; user: User }
 

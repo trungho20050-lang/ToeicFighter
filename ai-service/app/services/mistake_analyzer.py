@@ -1,10 +1,78 @@
+import asyncio
+from dataclasses import dataclass
 import json
 import os
 import re
-from typing import List
+from typing import Callable, List, Awaitable, TypeVar
 import httpx
 
 from app.schemas import ExplainMistakeRequest, ExplainMistakeResponse
+
+T = TypeVar("T")
+
+
+@dataclass(frozen=True, slots=True)
+class CostRecord:
+    """Immutable LLM spend record (cost-aware-llm-pipeline skill)."""
+    model: str
+    input_chars: int
+    output_chars: int
+    estimated_cost_usd: float
+
+
+@dataclass(frozen=True, slots=True)
+class CostTracker:
+    """Immutable cumulative budget tracker; add() returns a new instance."""
+    budget_limit_usd: float = 2.00
+    records: tuple[CostRecord, ...] = ()
+
+    def add(self, record: CostRecord) -> "CostTracker":
+        return CostTracker(budget_limit_usd=self.budget_limit_usd, records=(*self.records, record))
+
+    @property
+    def total_cost_usd(self) -> float:
+        return round(sum(r.estimated_cost_usd for r in self.records), 6)
+
+    @property
+    def over_budget(self) -> bool:
+        return self.total_cost_usd >= self.budget_limit_usd
+
+
+_tracker = CostTracker(budget_limit_usd=float(os.getenv("AI_DAILY_BUDGET_USD", "2.00")))
+
+
+def get_cost_summary() -> dict:
+    return {
+        "llm_calls": len(_tracker.records),
+        "estimated_cost_usd": _tracker.total_cost_usd,
+        "budget_limit_usd": _tracker.budget_limit_usd,
+        "over_budget": _tracker.over_budget,
+    }
+
+
+def _estimate_cost(model: str, in_chars: int, out_chars: int) -> float:
+    # Conservative token estimate (~4 chars/token) for Flash/Mini tiers
+    in_tok = max(1, in_chars / 4.0)
+    out_tok = max(1, out_chars / 4.0)
+    if "gemini" in model:
+        return (in_tok * 0.10 + out_tok * 0.40) / 1_000_000
+    return (in_tok * 0.15 + out_tok * 0.60) / 1_000_000
+
+
+async def _call_with_narrow_retry(fn: Callable[[], Awaitable[T]], max_retries: int = 3) -> T:
+    """Retry ONLY transient network / 429 / 5xx errors; fail fast on 400/401/403."""
+    for attempt in range(max_retries):
+        try:
+            return await fn()
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code not in (429, 500, 502, 503, 504) or attempt == max_retries - 1:
+                raise
+        except (httpx.TimeoutException, httpx.ConnectError):
+            if attempt == max_retries - 1:
+                raise
+        await asyncio.sleep(0.5 * (2 ** attempt))
+    raise RuntimeError("Unreachable retry loop")
+
 
 TRAP_NAMES_VI = {
     "HOMOPHONE": "Bẫy đồng âm",
@@ -136,16 +204,23 @@ def _build_prompt(req: ExplainMistakeRequest) -> str:
 
 
 async def _call_gemini(req: ExplainMistakeRequest, api_key: str) -> ExplainMistakeResponse:
+    global _tracker
+    prompt = _build_prompt(req)
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
     payload = {
-        "contents": [{"parts": [{"text": _build_prompt(req)}]}],
+        "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
     }
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        r = await client.post(url, json=payload)
-        r.raise_for_status()
-        data = r.json()
+
+    async def _send():
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            r = await client.post(url, json=payload)
+            r.raise_for_status()
+            return r.json()
+
+    data = await _call_with_narrow_retry(_send)
     text = data["candidates"][0]["content"]["parts"][0]["text"]
+    _tracker = _tracker.add(CostRecord("gemini-2.0-flash", len(prompt), len(text), _estimate_cost("gemini-2.0-flash", len(prompt), len(text))))
     parsed = json.loads(text)
     return ExplainMistakeResponse(
         trap_type=parsed.get("trap_type", "GENERAL"),
@@ -159,21 +234,29 @@ async def _call_gemini(req: ExplainMistakeRequest, api_key: str) -> ExplainMista
 
 
 async def _call_openai(req: ExplainMistakeRequest, api_key: str) -> ExplainMistakeResponse:
+    global _tracker
+    prompt = _build_prompt(req)
     payload = {
         "model": "gpt-4o-mini",
         "response_format": {"type": "json_object"},
         "temperature": 0.2,
-        "messages": [{"role": "user", "content": _build_prompt(req)}],
+        "messages": [{"role": "user", "content": prompt}],
     }
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        r = await client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}"},
-            json=payload,
-        )
-        r.raise_for_status()
-        data = r.json()
-    parsed = json.loads(data["choices"][0]["message"]["content"])
+
+    async def _send():
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            r = await client.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                json=payload,
+            )
+            r.raise_for_status()
+            return r.json()
+
+    data = await _call_with_narrow_retry(_send)
+    text = data["choices"][0]["message"]["content"]
+    _tracker = _tracker.add(CostRecord("gpt-4o-mini", len(prompt), len(text), _estimate_cost("gpt-4o-mini", len(prompt), len(text))))
+    parsed = json.loads(text)
     return ExplainMistakeResponse(
         trap_type=parsed.get("trap_type", "GENERAL"),
         trap_name_vi=parsed.get("trap_name_vi", TRAP_NAMES_VI.get(parsed.get("trap_type", ""), "Bẫy TOEIC")),
@@ -186,6 +269,9 @@ async def _call_openai(req: ExplainMistakeRequest, api_key: str) -> ExplainMista
 
 
 async def analyze_mistake(req: ExplainMistakeRequest) -> ExplainMistakeResponse:
+    if _tracker.over_budget:
+        return deterministic_explain(req)
+
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     openai_key = os.getenv("OPENAI_API_KEY", "").strip()
     if gemini_key:

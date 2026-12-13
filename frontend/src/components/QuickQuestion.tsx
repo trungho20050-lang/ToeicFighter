@@ -1,6 +1,7 @@
 "use client";
 import { AudioPlayer, type VoiceLine } from "@/components/AudioPlayer";
 import { mediaUrl } from "@/lib/api";
+import { sanitizeHtml } from "@/lib/sanitize";
 import { cn, LETTERS } from "@/lib/utils";
 
 export function QuickQuestion({ content, options, passageHtml, imageUrl, audioUrl, transcript, partNumber, selected, onSelect, correct, disabled }: {
@@ -16,7 +17,7 @@ export function QuickQuestion({ content, options, passageHtml, imageUrl, audioUr
         // eslint-disable-next-line @next/next/no-img-element
         <img src={mediaUrl(imageUrl) ?? ""} alt="Hình" className="mx-auto max-h-72 rounded-xl border" />
       )}
-      {passageHtml && <div className="passage rounded-xl bg-slate-50 p-3 text-sm" dangerouslySetInnerHTML={{ __html: passageHtml }} />}
+      {passageHtml && <div className="passage rounded-xl bg-slate-50 p-3 text-sm" dangerouslySetInnerHTML={{ __html: sanitizeHtml(passageHtml) }} />}
       {content && <p className="font-medium text-slate-900">{content}</p>}
       <div className="space-y-2">
         {options.map((o, i) => {

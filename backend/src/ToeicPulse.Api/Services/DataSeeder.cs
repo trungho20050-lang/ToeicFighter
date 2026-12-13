@@ -26,6 +26,32 @@ public static class DataSeeder
         var db = sp.GetRequiredService<AppDbContext>();
         await db.Database.EnsureCreatedAsync();
 
+        // Idempotent SQLite upgrade for existing local dev DBs
+        if (db.Database.IsSqlite())
+        {
+            foreach (var sql in new[]
+            {
+                "ALTER TABLE Users ADD COLUMN AuthProvider TEXT NOT NULL DEFAULT 'LOCAL';",
+                "ALTER TABLE Users ADD COLUMN PhoneNumber TEXT NULL;",
+                "ALTER TABLE Users ADD COLUMN PhoneVerified INTEGER NOT NULL DEFAULT 0;",
+            })
+            {
+                try { await db.Database.ExecuteSqlRawAsync(sql); } catch { /* column already exists */ }
+            }
+            await db.Database.ExecuteSqlRawAsync(@"
+                CREATE TABLE IF NOT EXISTS PhoneOtps (
+                    Id INTEGER NOT NULL CONSTRAINT PK_PhoneOtps PRIMARY KEY AUTOINCREMENT,
+                    UserId INTEGER NOT NULL,
+                    PhoneNumber TEXT NOT NULL,
+                    CodeHash TEXT NOT NULL,
+                    ExpiresAt TEXT NOT NULL,
+                    AttemptCount INTEGER NOT NULL,
+                    IsUsed INTEGER NOT NULL,
+                    CreatedAt TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS IX_PhoneOtps_UserId_PhoneNumber_CreatedAt ON PhoneOtps (UserId, PhoneNumber, CreatedAt);");
+        }
+
         // ---- Users ----
         if (!await db.Users.AnyAsync(u => u.Email == "demo@toeicpulse.vn"))
         {

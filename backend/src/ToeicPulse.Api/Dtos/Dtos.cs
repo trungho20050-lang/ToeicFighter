@@ -52,7 +52,10 @@ public record LoginRequest(string Email, string Password);
 public record GoogleRequest(string? Email, string? FullName);
 public record RefreshRequest(string RefreshToken);
 public record GoalsRequest(int TargetScore, DateTime? ExamDate);
-public record UserDto(int Id, string Email, string FullName, string Role, string Tier, int TargetScore, DateTime? ExamDate, int StreakDays, bool HasCompletedPlacement);
+public record SendOtpRequest(string PhoneNumber);
+public record SendOtpResult(string MaskedPhone, int ExpiresInSec, int CooldownSec, string DeliveryMode, string? DevOtpPreview);
+public record VerifyOtpRequest(string PhoneNumber, string Code);
+public record UserDto(int Id, string Email, string FullName, string Role, string Tier, int TargetScore, DateTime? ExamDate, int StreakDays, bool HasCompletedPlacement, string AuthProvider, string? PhoneNumber, bool PhoneVerified);
 public record AuthResult(string AccessToken, string RefreshToken, UserDto User);
 
 // ---------- Exams ----------
