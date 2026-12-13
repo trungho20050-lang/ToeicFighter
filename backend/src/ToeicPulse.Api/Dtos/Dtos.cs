@@ -51,6 +51,7 @@ public record RegisterRequest(string Email, string Password, string FullName, in
 public record LoginRequest(string Email, string Password);
 public record GoogleRequest(string? Email, string? FullName);
 public record RefreshRequest(string RefreshToken);
+public record LogoutRequest(string? RefreshToken);
 public record GoalsRequest(int TargetScore, DateTime? ExamDate);
 public record SendOtpRequest(string PhoneNumber);
 public record SendOtpResult(string MaskedPhone, int ExpiresInSec, int CooldownSec, string DeliveryMode, string? DevOtpPreview);

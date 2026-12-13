@@ -186,4 +186,22 @@ public class ExamFlowIntegrationTests : IClassFixture<ToeicWebAppFactory>
         Assert.Equal(2, c2.GetProperty("repetitions").GetInt32());
         Assert.Equal(6, c2.GetProperty("intervalDays").GetInt32());
     }
+
+    [Fact]
+    public async Task Logout_RevokesRefreshTokenOnServer()
+    {
+        var email = $"logout_{Guid.NewGuid():N}@toeicpulse.vn";
+        var reg = await _client.PostAsJsonAsync("/api/auth/register", new { email, password = "Password123!", fullName = "Logout Test" });
+        reg.EnsureSuccessStatusCode();
+        var body = await reg.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
+        var access = body.GetProperty("accessToken").GetString()!;
+        var refresh = body.GetProperty("refreshToken").GetString()!;
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        var logout = await _client.PostAsJsonAsync("/api/auth/logout", new { refreshToken = refresh });
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+
+        var retryRefresh = await _client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = refresh });
+        Assert.Equal(HttpStatusCode.Unauthorized, retryRefresh.StatusCode);
+    }
 }

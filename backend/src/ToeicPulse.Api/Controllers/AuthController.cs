@@ -118,6 +118,23 @@ public class AuthController : ApiBase
         return Ok(await IssueAsync(user));
     }
 
+    [HttpPost("auth/logout")]
+    public async Task<IActionResult> Logout([FromBody] LogoutRequest? r, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(r?.RefreshToken))
+        {
+            var rt = await _db.RefreshTokens.FirstOrDefaultAsync(t => t.Token == r.RefreshToken, ct);
+            if (rt != null) rt.Revoked = true;
+        }
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var active = await _db.RefreshTokens.Where(t => t.UserId == UserId && !t.Revoked).ToListAsync(ct);
+            foreach (var t in active) t.Revoked = true;
+        }
+        await _db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
     [Authorize, HttpGet("users/me")]
     public async Task<IActionResult> Me()
     {

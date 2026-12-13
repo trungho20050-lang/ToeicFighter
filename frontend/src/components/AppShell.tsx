@@ -6,6 +6,7 @@ import {
   LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, LogOut, Menu, X, Activity, Flame, Gauge,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
+import { logoutSession } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -77,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (focus) return <>{children}</>;
 
   const items = user?.role === "ADMIN" ? [...NAV, { href: "/admin/exams", label: "Admin CMS", icon: Settings }] : NAV;
-  const doLogout = () => { logout(); qc.clear(); router.replace("/"); };
+  const doLogout = async () => { await logoutSession(); qc.clear(); router.replace("/"); };
 
   const links = (
     <nav aria-label="Điều hướng chính" className="flex flex-col gap-1">

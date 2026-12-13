@@ -1,7 +1,7 @@
 import { useAuthStore } from "@/stores/authStore";
 import type { AuthResult } from "@/types/toeic";
 
-export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
+export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -94,4 +94,15 @@ export async function loginWith(path: "/auth/login" | "/auth/register" | "/auth/
   const r = await api.post<AuthResult>(path, body);
   useAuthStore.getState().setSession(r.accessToken, r.refreshToken, r.user);
   return r;
+}
+
+export async function logoutSession() {
+  const { refreshToken, logout } = useAuthStore.getState();
+  try {
+    await api.post<void>("/auth/logout", { refreshToken });
+  } catch {
+    /* ignore network error on logout; still clear local session */
+  } finally {
+    logout();
+  }
 }
