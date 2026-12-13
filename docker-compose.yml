@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: toeicpulse
+      POSTGRES_USER: toeicpulse
+      POSTGRES_PASSWORD: toeicpulse_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  ai-service:
+    build:
+      context: ./ai-service
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "8001:8001"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      - postgres
+      - redis
+      - ai-service
+    environment:
+      Database__Provider: Postgres
+      Database__ConnectionString: Host=postgres;Port=5432;Database=toeicpulse;Username=toeicpulse;Password=toeicpulse_dev_password
+      Cache__Provider: Redis
+      Cache__RedisConnection: redis:6379
+      AiSidecar__BaseUrl: http://ai-service:8001
+      Jwt__Secret: ${Jwt__Secret:-change-me-please-use-at-least-32-characters-long}
+      Media__SigningKey: ${Media__SigningKey:-change-me-media-signing-key-32chars-min}
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000}
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

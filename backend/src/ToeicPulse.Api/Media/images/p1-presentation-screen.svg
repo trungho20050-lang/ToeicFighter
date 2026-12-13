@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <rect width="640" height="400" fill="#f8fafc"/>
+  <rect x="0" y="310" width="640" height="90" fill="#cbd5e1"/>
+  <!-- Large screen -->
+  <rect x="160" y="35" width="320" height="150" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="6"/>
+  <rect x="182" y="55" width="276" height="110" fill="#ffffff"/>
+  <circle cx="245" cy="110" r="34" fill="#4f46e5"/>
+  <path d="M245,110 L245,76 A34,34 0 0,1 278,118 Z" fill="#14b8a6"/>
+  <line x1="305" y1="88" x2="430" y2="88" stroke="#334155" stroke-width="8"/>
+  <line x1="305" y1="112" x2="415" y2="112" stroke="#94a3b8" stroke-width="6"/>
+  <line x1="305" y1="134" x2="395" y2="134" stroke="#94a3b8" stroke-width="6"/>
+  <!-- Seated audience facing screen -->
+  <g fill="#334155">
+    <circle cx="170" cy="238" r="18"/><rect x="148" y="258" width="44" height="52" rx="8" fill="#1d4ed8"/>
+    <circle cx="270" cy="238" r="18"/><rect x="248" y="258" width="44" height="52" rx="8" fill="#0f766e"/>
+    <circle cx="370" cy="238" r="18"/><rect x="348" y="258" width="44" height="52" rx="8" fill="#4f46e5"/>
+    <circle cx="470" cy="238" r="18"/><rect x="448" y="258" width="44" height="52" rx="8" fill="#475569"/>
+  </g>
+  <text x="320" y="378" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" fill="#475569">Seminar Audience</text>
+</svg>

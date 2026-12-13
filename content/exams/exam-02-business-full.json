@@ -1,0 +1,1248 @@
+{
+  "code": "TP-MINI-02",
+  "title": "ToeicPulse Business Test 02",
+  "type": "FULL",
+  "durationSec": 2700,
+  "parts": [
+    {
+      "partNumber": 1,
+      "instruction": "Part 1 – Tranh tả người/vật: Nghe 4 câu mô tả về mỗi bức tranh và chọn câu mô tả đúng nhất.",
+      "groups": [
+        {
+          "key": "p1-g1",
+          "passageHtml": null,
+          "imageFile": "images/p1-reception-desk.svg",
+          "audioFile": "audio/tp2-p1-g1.wav",
+          "accent": "US",
+          "transcript": [
+            {
+              "speaker": "Narrator",
+              "text": "Number one. Look at the picture marked number one.",
+              "startMs": 0,
+              "endMs": 4258
+            },
+            {
+              "speaker": "Narrator",
+              "text": "A. A visitor is carrying a suitcase up some stairs.",
+              "startMs": 4638,
+              "endMs": 8406
+            },
+            {
+              "speaker": "Narrator",
+              "text": "B. Some chairs are stacked by the entrance.",
+              "startMs": 8786,
+              "endMs": 11914
+            },
+            {
+              "speaker": "Narrator",
+              "text": "C. A receptionist is handing a badge to a visitor.",
+              "startMs": 12294,
+              "endMs": 15942
+            },
+            {
+              "speaker": "Narrator",
+              "text": "D. A receptionist is answering a telephone.",
+              "startMs": 16322,
+              "endMs": 19596
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 1,
+              "content": "",
+              "options": [
+                "A visitor is carrying a suitcase up some stairs.",
+                "Some chairs are stacked by the entrance.",
+                "A receptionist is handing a badge to a visitor.",
+                "A receptionist is answering a telephone."
+              ],
+              "correctOption": "C",
+              "skillTag": "PHOTO_ACTION",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 1,
+              "translationVi": "(A) Một vị khách đang xách vali lên cầu thang. (B) Mấy cái ghế được xếp chồng gần lối vào. (C) Một lễ tân đang đưa thẻ cho khách. (D) Một lễ tân đang trả lời điện thoại.",
+              "explanationBase": "Tranh cho thấy lễ tân đưa thẻ khách (badge) cho một vị khách đứng trước quầy → (C). (D) có điện thoại trên bàn nhưng cô ấy không nghe máy: bẫy từ khóa. (A), (B) không có cầu thang hay ghế xếp chồng."
+            }
+          ]
+        },
+        {
+          "key": "p1-g2",
+          "passageHtml": null,
+          "imageFile": "images/p1-presentation-screen.svg",
+          "audioFile": "audio/tp2-p1-g2.wav",
+          "accent": "UK",
+          "transcript": [
+            {
+              "speaker": "Narrator",
+              "text": "Number two. Look at the picture marked number two.",
+              "startMs": 0,
+              "endMs": 4603
+            },
+            {
+              "speaker": "Narrator",
+              "text": "A. A man is turning off a projector.",
+              "startMs": 4983,
+              "endMs": 8071
+            },
+            {
+              "speaker": "Narrator",
+              "text": "B. Some people are leaving a conference room.",
+              "startMs": 8451,
+              "endMs": 11960
+            },
+            {
+              "speaker": "Narrator",
+              "text": "C. A speaker is distributing handouts.",
+              "startMs": 12340,
+              "endMs": 15853
+            },
+            {
+              "speaker": "Narrator",
+              "text": "D. Some people are seated facing a screen.",
+              "startMs": 16233,
+              "endMs": 19687
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 2,
+              "content": "",
+              "options": [
+                "A man is turning off a projector.",
+                "Some people are leaving a conference room.",
+                "A speaker is distributing handouts.",
+                "Some people are seated facing a screen."
+              ],
+              "correctOption": "D",
+              "skillTag": "PHOTO_OBJECTS",
+              "trapTags": [
+                "TENSE_VOICE",
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "(A) Một người đàn ông đang tắt máy chiếu. (B) Vài người đang rời phòng họp. (C) Một diễn giả đang phát tài liệu. (D) Vài người đang ngồi quay mặt về phía màn hình.",
+              "explanationBase": "Khán giả ngồi trên ghế nhìn về màn hình có biểu đồ nên (D) đúng (mô tả trạng thái 'are seated'). (A) không ai tắt máy chiếu. (B) mọi người đang ngồi, không rời đi. (C) diễn giả đứng cạnh màn hình, không phát tài liệu."
+            }
+          ]
+        },
+        {
+          "key": "p1-g3",
+          "passageHtml": null,
+          "imageFile": "images/p1-delivery-truck.svg",
+          "audioFile": "audio/tp2-p1-g3.wav",
+          "accent": "AU",
+          "transcript": [
+            {
+              "speaker": "Narrator",
+              "text": "Number three. Look at the picture marked number three.",
+              "startMs": 0,
+              "endMs": 4668
+            },
+            {
+              "speaker": "Narrator",
+              "text": "A. A courier is loading a bicycle onto a van.",
+              "startMs": 5048,
+              "endMs": 8727
+            },
+            {
+              "speaker": "Narrator",
+              "text": "B. A package is being carried to a door.",
+              "startMs": 9107,
+              "endMs": 12361
+            },
+            {
+              "speaker": "Narrator",
+              "text": "C. A driver is filling a tank with fuel.",
+              "startMs": 12741,
+              "endMs": 16310
+            },
+            {
+              "speaker": "Narrator",
+              "text": "D. The van's windows are being cleaned.",
+              "startMs": 16690,
+              "endMs": 19719
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 3,
+              "content": "",
+              "options": [
+                "A courier is loading a bicycle onto a van.",
+                "A package is being carried to a door.",
+                "A driver is filling a tank with fuel.",
+                "The van's windows are being cleaned."
+              ],
+              "correctOption": "B",
+              "skillTag": "PHOTO_ACTION",
+              "trapTags": [
+                "TENSE_VOICE",
+                "PARAPHRASE"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "(A) Một người giao hàng đang chất xe đạp lên xe tải nhỏ. (B) Một kiện hàng đang được mang tới cửa. (C) Một tài xế đang đổ xăng. (D) Cửa kính xe tải đang được lau.",
+              "explanationBase": "Người giao hàng mang một thùng tới cửa tòa nhà; câu bị động tiếp diễn 'is being carried' (B) mô tả đúng hành động đó. (A) và (C) không có xe đạp hoặc bơm xăng. (D) cũng dùng bị động tiếp diễn nhưng không ai lau kính. Bẫy: bị động đúng ngữ pháp nhưng sai hình ảnh."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 2,
+      "instruction": "Part 2 – Hỏi đáp: Nghe một câu hỏi hoặc câu nói và 3 phương án trả lời, chọn phương án phù hợp nhất.",
+      "groups": [
+        {
+          "key": "p2-g1",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p2-g1.wav",
+          "accent": "CA",
+          "transcript": [
+            {
+              "speaker": "Man",
+              "text": "Where should I put these client files?",
+              "startMs": 0,
+              "endMs": 2834
+            },
+            {
+              "speaker": "Woman",
+              "text": "In the cabinet next to the copier.",
+              "startMs": 3214,
+              "endMs": 5882
+            },
+            {
+              "speaker": "Woman",
+              "text": "Five years of experience.",
+              "startMs": 6262,
+              "endMs": 8676
+            },
+            {
+              "speaker": "Woman",
+              "text": "Yes, the client called.",
+              "startMs": 9056,
+              "endMs": 11730
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 4,
+              "content": "",
+              "options": [
+                "In the cabinet next to the copier.",
+                "Five years of experience.",
+                "Yes, the client called."
+              ],
+              "correctOption": "A",
+              "skillTag": "WH_QUESTION",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 1,
+              "translationVi": "Tôi nên để các hồ sơ khách hàng này ở đâu? (A) Trong tủ cạnh máy photocopy. (B) Năm năm kinh nghiệm. (C) Vâng, khách hàng đã gọi.",
+              "explanationBase": "'Where' cần địa điểm: 'In the cabinet next to the copier'. (B) không liên quan. (C) lặp từ 'client' và dùng 'Yes' sai dạng câu hỏi Wh-."
+            }
+          ]
+        },
+        {
+          "key": "p2-g2",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p2-g2.wav",
+          "accent": "US",
+          "transcript": [
+            {
+              "speaker": "Man",
+              "text": "How long will the software training take?",
+              "startMs": 0,
+              "endMs": 2968
+            },
+            {
+              "speaker": "Woman",
+              "text": "At the Hudson Street office.",
+              "startMs": 3348,
+              "endMs": 5737
+            },
+            {
+              "speaker": "Woman",
+              "text": "It's a very useful program.",
+              "startMs": 6117,
+              "endMs": 8531
+            },
+            {
+              "speaker": "Woman",
+              "text": "Only about two hours.",
+              "startMs": 8911,
+              "endMs": 11095
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 5,
+              "content": "",
+              "options": [
+                "At the Hudson Street office.",
+                "It's a very useful program.",
+                "Only about two hours."
+              ],
+              "correctOption": "C",
+              "skillTag": "WH_QUESTION",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "Buổi đào tạo phần mềm sẽ kéo dài bao lâu? (A) Tại văn phòng đường Hudson. (B) Đó là một chương trình rất hữu ích. (C) Chỉ khoảng hai giờ.",
+              "explanationBase": "'How long' hỏi khoảng thời gian: 'about two hours'. (A) trả lời 'Where'. (B) nói về chương trình nhưng không nêu thời lượng."
+            }
+          ]
+        },
+        {
+          "key": "p2-g3",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p2-g3.wav",
+          "accent": "UK",
+          "transcript": [
+            {
+              "speaker": "Man",
+              "text": "Who approved the overtime request?",
+              "startMs": 0,
+              "endMs": 3024
+            },
+            {
+              "speaker": "Woman",
+              "text": "Over the weekend, probably.",
+              "startMs": 3404,
+              "endMs": 6418
+            },
+            {
+              "speaker": "Woman",
+              "text": "The department head signed it this morning.",
+              "startMs": 6798,
+              "endMs": 9881
+            },
+            {
+              "speaker": "Woman",
+              "text": "I requested two days off.",
+              "startMs": 10261,
+              "endMs": 12915
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 6,
+              "content": "",
+              "options": [
+                "Over the weekend, probably.",
+                "The department head signed it this morning.",
+                "I requested two days off."
+              ],
+              "correctOption": "B",
+              "skillTag": "WH_QUESTION",
+              "trapTags": [
+                "SIMILAR_SOUND",
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Ai đã phê duyệt đề nghị làm thêm giờ? (A) Có lẽ là vào cuối tuần. (B) Trưởng phòng đã ký sáng nay. (C) Tôi đã xin nghỉ hai ngày.",
+              "explanationBase": "'Who' cần người: 'the department head' (chức danh thay cho tên). (A) 'Over the weekend' lặp âm 'overtime' (SIMILAR_SOUND) nhưng trả lời cho 'When'. (C) lặp 'request(ed)'."
+            }
+          ]
+        },
+        {
+          "key": "p2-g4",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p2-g4.wav",
+          "accent": "AU",
+          "transcript": [
+            {
+              "speaker": "Man",
+              "text": "Would you like to pay by cash or by credit card?",
+              "startMs": 0,
+              "endMs": 3698
+            },
+            {
+              "speaker": "Woman",
+              "text": "Yes, I'd like a receipt.",
+              "startMs": 4078,
+              "endMs": 6997
+            },
+            {
+              "speaker": "Woman",
+              "text": "The cashier is on a break.",
+              "startMs": 7377,
+              "endMs": 9886
+            },
+            {
+              "speaker": "Woman",
+              "text": "Credit card, please.",
+              "startMs": 10266,
+              "endMs": 13055
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 7,
+              "content": "",
+              "options": [
+                "Yes, I'd like a receipt.",
+                "The cashier is on a break.",
+                "Credit card, please."
+              ],
+              "correctOption": "C",
+              "skillTag": "CHOICE_QUESTION",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "Bạn muốn trả bằng tiền mặt hay thẻ tín dụng? (A) Vâng, tôi muốn có biên lai. (B) Thu ngân đang nghỉ giải lao. (C) Thẻ tín dụng, làm ơn.",
+              "explanationBase": "Câu hỏi lựa chọn 'A or B' → chọn một phương án: 'Credit card, please'. (A) 'Yes' không phù hợp với câu hỏi 'or'. (B) 'cashier' liên quan tiền mặt nhưng không trả lời."
+            }
+          ]
+        },
+        {
+          "key": "p2-g5",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p2-g5.wav",
+          "accent": "US",
+          "transcript": [
+            {
+              "speaker": "Man",
+              "text": "I thought the budget meeting was scheduled for this morning.",
+              "startMs": 0,
+              "endMs": 3363
+            },
+            {
+              "speaker": "Woman",
+              "text": "It was moved to tomorrow afternoon.",
+              "startMs": 3743,
+              "endMs": 6497
+            },
+            {
+              "speaker": "Woman",
+              "text": "A budget airline, I think.",
+              "startMs": 6877,
+              "endMs": 9736
+            },
+            {
+              "speaker": "Woman",
+              "text": "I always take the morning train.",
+              "startMs": 10116,
+              "endMs": 12780
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 8,
+              "content": "",
+              "options": [
+                "It was moved to tomorrow afternoon.",
+                "A budget airline, I think.",
+                "I always take the morning train."
+              ],
+              "correctOption": "A",
+              "skillTag": "STATEMENT_RESPONSE",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD",
+                "PARAPHRASE"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 4,
+              "translationVi": "Tôi tưởng cuộc họp ngân sách được lên lịch sáng nay. (A) Nó đã được dời sang chiều mai. (B) Một hãng hàng không giá rẻ, tôi nghĩ vậy. (C) Tôi luôn đi tàu buổi sáng.",
+              "explanationBase": "Với câu phát biểu, đáp án cung cấp thông tin sửa lại: lịch họp bị đổi sang chiều mai (A). (B) lặp 'budget' với nghĩa khác (giá rẻ). (C) lặp 'morning'. Cả hai chỉ là bẫy từ khóa."
+            }
+          ]
+        },
+        {
+          "key": "p2-g6",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p2-g6.wav",
+          "accent": "CA",
+          "transcript": [
+            {
+              "speaker": "Man",
+              "text": "Aren't you supposed to be at the airport by now?",
+              "startMs": 0,
+              "endMs": 3213
+            },
+            {
+              "speaker": "Woman",
+              "text": "Yes, it's an airport shuttle.",
+              "startMs": 3593,
+              "endMs": 6482
+            },
+            {
+              "speaker": "Woman",
+              "text": "My flight was rescheduled until tomorrow.",
+              "startMs": 6862,
+              "endMs": 9856
+            },
+            {
+              "speaker": "Woman",
+              "text": "A window seat, please.",
+              "startMs": 10236,
+              "endMs": 12885
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 9,
+              "content": "",
+              "options": [
+                "Yes, it's an airport shuttle.",
+                "My flight was rescheduled until tomorrow.",
+                "A window seat, please."
+              ],
+              "correctOption": "B",
+              "skillTag": "NEGATIVE_QUESTION",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD",
+                "TENSE_VOICE"
+              ],
+              "targetBand": "800+",
+              "difficultyLevel": 5,
+              "translationVi": "Bây giờ bạn lẽ ra phải ở sân bay rồi chứ? (A) Vâng, đó là xe đưa đón sân bay. (B) Chuyến bay của tôi bị dời sang ngày mai. (C) Cho tôi chỗ ngồi cạnh cửa sổ.",
+              "explanationBase": "Câu hỏi phủ định hàm ý ngạc nhiên; (B) giải thích lý do chưa ở sân bay. (A) lặp 'airport' dù 'Yes' nghe có vẻ hợp. (C) liên quan chủ đề bay nhưng không trả lời. Đây là dạng gián tiếp khó (800+)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 3,
+      "instruction": "Part 3 – Hội thoại: Nghe đoạn hội thoại ngắn và trả lời 3 câu hỏi cho mỗi đoạn.",
+      "groups": [
+        {
+          "key": "p3-g1",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p3-g1.wav",
+          "accent": "AU",
+          "transcript": [
+            {
+              "speaker": "Man",
+              "text": "Thank you for calling Skyline Appliances. This is Jordan. How can I help you?",
+              "startMs": 0,
+              "endMs": 7598
+            },
+            {
+              "speaker": "Woman",
+              "text": "Hi, I bought a dishwasher from your online store two weeks ago, but it still hasn't been delivered. The order number is four four seven one nine.",
+              "startMs": 7978,
+              "endMs": 18880
+            },
+            {
+              "speaker": "Man",
+              "text": "I'm sorry about that. Let me look up your order. I see. The delivery was supposed to arrive on the fourth, but the carrier couldn't reach you, so the package was returned to our warehouse.",
+              "startMs": 19260,
+              "endMs": 34062
+            },
+            {
+              "speaker": "Woman",
+              "text": "That's strange. I was home all day, and I never got a call.",
+              "startMs": 34442,
+              "endMs": 40370
+            },
+            {
+              "speaker": "Man",
+              "text": "It seems the phone number on file has a typo. I can update it and schedule a new delivery for tomorrow morning. And since you've waited so long, I'll waive the delivery fee.",
+              "startMs": 40750,
+              "endMs": 53242
+            },
+            {
+              "speaker": "Woman",
+              "text": "That would be great, thank you.",
+              "startMs": 53622,
+              "endMs": 56601
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 10,
+              "content": "Why is the woman calling?",
+              "options": [
+                "To ask about an undelivered item.",
+                "To cancel a purchase.",
+                "To update her address.",
+                "To request a refund."
+              ],
+              "correctOption": "A",
+              "skillTag": "MAIN_IDEA",
+              "trapTags": [
+                "PARAPHRASE"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 1,
+              "translationVi": "Tại sao người phụ nữ gọi điện? (A) Hỏi về món hàng chưa được giao. (B) Hủy một giao dịch mua. (C) Cập nhật địa chỉ. (D) Yêu cầu hoàn tiền.",
+              "explanationBase": "Cô nói 'it still hasn't been delivered' → hỏi về hàng chưa giao (A). Cô không muốn hủy hay hoàn tiền; địa chỉ không phải vấn đề, vấn đề là số điện thoại."
+            },
+            {
+              "orderNo": 11,
+              "content": "What caused the problem?",
+              "options": [
+                "An item was out of stock.",
+                "A payment was declined.",
+                "The wrong phone number was recorded.",
+                "The woman was not at home."
+              ],
+              "correctOption": "C",
+              "skillTag": "DETAIL",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD",
+                "PARAPHRASE"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Nguyên nhân của vấn đề là gì? (A) Hàng hết kho. (B) Thanh toán bị từ chối. (C) Số điện thoại bị ghi sai. (D) Người phụ nữ không có nhà.",
+              "explanationBase": "Nhân viên nói 'the phone number on file has a typo' → số điện thoại ghi sai (C). (D) là bẫy: cô nói mình ở nhà cả ngày. (A), (B) không được nhắc."
+            },
+            {
+              "orderNo": 12,
+              "content": "What does the man offer to do?",
+              "options": [
+                "Send a replacement dishwasher.",
+                "Refund the purchase price.",
+                "Provide an extended warranty.",
+                "Remove a shipping fee."
+              ],
+              "correctOption": "D",
+              "skillTag": "SUGGESTION",
+              "trapTags": [
+                "PARAPHRASE"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Người đàn ông đề nghị làm gì? (A) Gửi máy rửa chén thay thế. (B) Hoàn lại giá mua. (C) Cung cấp bảo hành mở rộng. (D) Miễn phí vận chuyển.",
+              "explanationBase": "'I'll waive the delivery fee' = bỏ/miễn phí giao hàng → 'Remove a shipping fee' (D). (A) hàng chỉ được giao lại, không cần thay thế. (B), (C) không được đề cập."
+            }
+          ]
+        },
+        {
+          "key": "p3-g2",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p3-g2.wav",
+          "accent": "UK",
+          "transcript": [
+            {
+              "speaker": "Woman",
+              "text": "Tom, have you had a chance to look at the third quarter expense report?",
+              "startMs": 0,
+              "endMs": 5488
+            },
+            {
+              "speaker": "Man",
+              "text": "I have. Travel costs are about fifteen percent over budget, mostly because of the trade show in Singapore.",
+              "startMs": 5868,
+              "endMs": 14653
+            },
+            {
+              "speaker": "Woman",
+              "text": "Hmm. That's higher than I expected. Can we reduce spending next quarter?",
+              "startMs": 15033,
+              "endMs": 22141
+            },
+            {
+              "speaker": "Man",
+              "text": "We could switch to video conferences for the smaller client meetings. That would save a lot on airfare and hotels.",
+              "startMs": 22521,
+              "endMs": 30999
+            },
+            {
+              "speaker": "Woman",
+              "text": "Good thinking. Could you put together a proposal for the leadership team? I'd like to present it at the Monday meeting.",
+              "startMs": 31379,
+              "endMs": 40077
+            },
+            {
+              "speaker": "Man",
+              "text": "Sure. I'll need a few days to gather the numbers, but I'll have a draft by Friday.",
+              "startMs": 40457,
+              "endMs": 47325
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 13,
+              "content": "What are the speakers mainly discussing?",
+              "options": [
+                "A trade show schedule.",
+                "Rising travel expenses.",
+                "A hotel reservation.",
+                "Employee salaries."
+              ],
+              "correctOption": "B",
+              "skillTag": "MAIN_IDEA",
+              "trapTags": [
+                "PARAPHRASE",
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "Những người nói chủ yếu thảo luận về điều gì? (A) Lịch hội chợ thương mại. (B) Chi phí đi lại tăng. (C) Việc đặt phòng khách sạn. (D) Lương nhân viên.",
+              "explanationBase": "Hai người bàn 'travel costs are about fifteen percent over budget' → chi phí đi lại tăng (B). (A) 'trade show' chỉ là nguyên nhân gây tốn kém; (C) khách sạn chỉ là ví dụ khoản tiết kiệm."
+            },
+            {
+              "orderNo": 14,
+              "content": "What does the man suggest?",
+              "options": [
+                "Canceling a trade show.",
+                "Hiring a travel agent.",
+                "Holding some meetings online.",
+                "Raising the budget."
+              ],
+              "correctOption": "C",
+              "skillTag": "SUGGESTION",
+              "trapTags": [
+                "PARAPHRASE"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Người đàn ông đề xuất điều gì? (A) Hủy hội chợ. (B) Thuê đại lý du lịch. (C) Tổ chức một số cuộc họp trực tuyến. (D) Tăng ngân sách.",
+              "explanationBase": "'switch to video conferences for the smaller client meetings' = họp trực tuyến (C). (A) không ai đề xuất hủy hội chợ. (D) ngược với mục tiêu giảm chi."
+            },
+            {
+              "orderNo": 15,
+              "content": "What will the man do by Friday?",
+              "options": [
+                "Travel to Singapore.",
+                "Deliver a presentation.",
+                "Contact some clients.",
+                "Complete a draft proposal."
+              ],
+              "correctOption": "D",
+              "skillTag": "FUTURE_ACTION",
+              "trapTags": [
+                "WRONG_SPEAKER",
+                "PARAPHRASE"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 4,
+              "translationVi": "Người đàn ông sẽ làm gì trước thứ Sáu? (A) Đi Singapore. (B) Thuyết trình. (C) Liên hệ khách hàng. (D) Hoàn thành bản đề xuất nháp.",
+              "explanationBase": "'I'll have a draft by Friday' = hoàn thành bản nháp đề xuất (D). (B) là việc của người phụ nữ ('I'd like to present it at the Monday meeting') – bẫy nhầm người nói. (A) Singapore là nơi diễn ra hội chợ trong quá khứ."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 4,
+      "instruction": "Part 4 – Bài nói: Nghe bài nói ngắn (thông báo, tin nhắn, bài phát biểu) và trả lời 3 câu hỏi cho mỗi bài.",
+      "groups": [
+        {
+          "key": "p4-g1",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p4-g1.wav",
+          "accent": "US",
+          "transcript": [
+            {
+              "speaker": "Supervisor",
+              "text": "Good morning, everyone. Before we start the shift, I want to go over a few changes to our shipping process. Starting Monday, every outgoing package must be scanned twice: once when it's packed and again when it's loaded onto the truck. This will help us track missing items more quickly. The new handheld scanners are in the supply room, and Kevin from IT will be here at ten o'clock to show you how to use them. Please don't start using them before the training. Finally, a reminder that the safety inspection is scheduled for next Wednesday, so keep all aisles clear.",
+              "startMs": 0,
+              "endMs": 37317
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 16,
+              "content": "Who is the speaker most likely addressing?",
+              "options": [
+                "Retail customers.",
+                "Warehouse staff.",
+                "IT technicians.",
+                "Truck manufacturers."
+              ],
+              "correctOption": "B",
+              "skillTag": "MAIN_IDEA",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "Người nói đang nói chuyện với ai? (A) Khách bán lẻ. (B) Nhân viên kho. (C) Kỹ thuật viên IT. (D) Nhà sản xuất xe tải.",
+              "explanationBase": "Nội dung về quy trình quét kiện hàng, máy quét cầm tay, lối đi kho → người nghe là nhân viên kho (B). 'Kevin from IT' là người sẽ đến hướng dẫn, không phải người nghe."
+            },
+            {
+              "orderNo": 17,
+              "content": "What will happen at ten o'clock?",
+              "options": [
+                "A safety inspection.",
+                "A shipment will arrive.",
+                "A training session will be held.",
+                "A new shift will begin."
+              ],
+              "correctOption": "C",
+              "skillTag": "DETAIL",
+              "trapTags": [
+                "PARAPHRASE",
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Điều gì sẽ xảy ra lúc mười giờ? (A) Kiểm tra an toàn. (B) Một lô hàng đến. (C) Một buổi đào tạo diễn ra. (D) Ca làm mới bắt đầu. ",
+              "explanationBase": "'Kevin from IT will be here at ten o'clock to show you how to use them' = buổi hướng dẫn/đào tạo (C). (A) kiểm tra an toàn là thứ Tư tuần sau."
+            },
+            {
+              "orderNo": 18,
+              "content": "What are listeners reminded to do?",
+              "options": [
+                "Scan each package twice.",
+                "Wear safety vests.",
+                "Park trucks outside.",
+                "Keep walkways unobstructed."
+              ],
+              "correctOption": "D",
+              "skillTag": "DETAIL",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD",
+                "PARAPHRASE"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 4,
+              "translationVi": "Người nghe được nhắc làm gì? (A) Quét mỗi kiện hàng hai lần. (B) Mặc áo phản quang. (C) Đỗ xe tải bên ngoài. (D) Giữ lối đi thông thoáng.",
+              "explanationBase": "'a reminder that ... keep all aisles clear' = 'keep walkways unobstructed' (D). (A) là quy định mới được thông báo ở đầu bài, không phải lời nhắc cuối bài."
+            }
+          ]
+        },
+        {
+          "key": "p4-g2",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": "audio/tp2-p4-g2.wav",
+          "accent": "CA",
+          "transcript": [
+            {
+              "speaker": "Reporter",
+              "text": "And now for local business news. Fairview City announced today that construction of the new Riverside Business Park will begin next month. The project is expected to create more than eight hundred jobs over the next three years. City officials said the park will include office buildings, a conference center, and a public transit station. Mayor Linda Torres noted that several companies, including a software developer and a medical supply firm, have already signed lease agreements. Residents can view the construction plans at the public library until the end of the month, and a community meeting will take place on April twelfth. Now, let's turn to the weather.",
+              "startMs": 0,
+              "endMs": 43131
+            }
+          ],
+          "questions": [
+            {
+              "orderNo": 19,
+              "content": "What is the report mainly about?",
+              "options": [
+                "A new business development.",
+                "A city election.",
+                "A transit strike.",
+                "A library renovation."
+              ],
+              "correctOption": "A",
+              "skillTag": "MAIN_IDEA",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 1,
+              "translationVi": "Bản tin chủ yếu nói về điều gì? (A) Một khu phát triển kinh doanh mới. (B) Cuộc bầu cử thành phố. (C) Cuộc đình công giao thông. (D) Việc cải tạo thư viện.",
+              "explanationBase": "Bản tin về việc xây Riverside Business Park (A). (B), (C), (D) chỉ là các từ gần nghĩa: thị trưởng, trạm giao thông, thư viện xuất hiện như chi tiết phụ."
+            },
+            {
+              "orderNo": 20,
+              "content": "What is mentioned about Riverside Business Park?",
+              "options": [
+                "It will open to the public next month.",
+                "Several tenants have already committed.",
+                "It is being funded by the mayor.",
+                "It will replace a public library."
+              ],
+              "correctOption": "B",
+              "skillTag": "DETAIL",
+              "trapTags": [
+                "PARAPHRASE",
+                "NOT_MENTIONED"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Điều gì được nói về Riverside Business Park? (A) Sẽ mở cửa vào tháng sau. (B) Một số bên thuê đã cam kết. (C) Được thị trưởng tài trợ. (D) Sẽ thay thế một thư viện công cộng.",
+              "explanationBase": "'have already signed lease agreements' = đã cam kết thuê (B). (A) chỉ khởi công vào tháng sau, chưa mở cửa. (C), (D) không được nói."
+            },
+            {
+              "orderNo": 21,
+              "content": "What can listeners do at the public library?",
+              "options": [
+                "Attend a community meeting.",
+                "Apply for jobs.",
+                "Look at construction plans.",
+                "Borrow transit passes."
+              ],
+              "correctOption": "C",
+              "skillTag": "DETAIL",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "Người nghe có thể làm gì ở thư viện công cộng? (A) Dự cuộc họp cộng đồng. (B) Nộp đơn xin việc. (C) Xem bản vẽ xây dựng. (D) Mượn thẻ phương tiện công cộng.",
+              "explanationBase": "'view the construction plans at the public library' (C). (A) cuộc họp cộng đồng diễn ra vào ngày 12 tháng 4 nhưng không nói địa điểm là thư viện."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 5,
+      "instruction": "Part 5 – Hoàn thành câu: Chọn từ hoặc cụm từ đúng nhất để hoàn thành mỗi câu.",
+      "groups": [
+        {
+          "key": "p5-g1",
+          "passageHtml": null,
+          "imageFile": null,
+          "audioFile": null,
+          "accent": null,
+          "transcript": [],
+          "questions": [
+            {
+              "orderNo": 22,
+              "content": "Ms. Alvarez will ______ the quarterly sales figures at tomorrow's board meeting.",
+              "options": [
+                "presents",
+                "presented",
+                "present",
+                "presenting"
+              ],
+              "correctOption": "C",
+              "skillTag": "VERB_FORM",
+              "trapTags": [
+                "TENSE_VOICE"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 1,
+              "translationVi": "Cô Alvarez sẽ ______ số liệu doanh thu quý tại cuộc họp hội đồng ngày mai.",
+              "explanationBase": "Sau 'will' dùng động từ nguyên mẫu không 'to': 'present'. 'presents', 'presented', 'presenting' đều sai dạng."
+            },
+            {
+              "orderNo": 23,
+              "content": "The new payroll system is ______ more efficient than the old one.",
+              "options": [
+                "very",
+                "much",
+                "so",
+                "quite"
+              ],
+              "correctOption": "B",
+              "skillTag": "ADVERB_COMPARISON",
+              "trapTags": [
+                "VOCAB_COLLOCATION"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Hệ thống tính lương mới hiệu quả ______ hơn hệ thống cũ.",
+              "explanationBase": "Để nhấn mạnh so sánh hơn ('more efficient') dùng 'much/far/a lot': 'much more efficient'. 'very', 'so', 'quite' không đứng trước dạng so sánh hơn."
+            },
+            {
+              "orderNo": 24,
+              "content": "Employees must wear identification badges ______ they are inside the building.",
+              "options": [
+                "while",
+                "during",
+                "despite",
+                "throughout"
+              ],
+              "correctOption": "A",
+              "skillTag": "CONJUNCTION",
+              "trapTags": [
+                "CONJUNCTION"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "Nhân viên phải đeo thẻ nhận dạng ______ họ ở trong tòa nhà.",
+              "explanationBase": "Sau chỗ trống là mệnh đề 'they are inside...' nên cần liên từ: 'while'. 'during', 'despite', 'throughout' đều là giới từ, phải đi với danh từ."
+            },
+            {
+              "orderNo": 25,
+              "content": "The merger is expected to be ______ by regulators before the end of the year.",
+              "options": [
+                "approve",
+                "approved",
+                "approving",
+                "approval"
+              ],
+              "correctOption": "B",
+              "skillTag": "TENSE_VOICE",
+              "trapTags": [
+                "TENSE_VOICE",
+                "WORD_FORM"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Vụ sáp nhập dự kiến sẽ được các cơ quan quản lý ______ trước cuối năm.",
+              "explanationBase": "Có 'by regulators' (tác nhân) nên dùng thể bị động 'to be approved'. 'approve' sai dạng sau 'to be', 'approving' là chủ động, 'approval' là danh từ."
+            },
+            {
+              "orderNo": 26,
+              "content": "Had the shipment arrived on time, the client ______ the order.",
+              "options": [
+                "would not cancel",
+                "did not cancel",
+                "would not have canceled",
+                "has not canceled"
+              ],
+              "correctOption": "C",
+              "skillTag": "CONDITIONAL",
+              "trapTags": [
+                "TENSE_VOICE"
+              ],
+              "targetBand": "800+",
+              "difficultyLevel": 5,
+              "translationVi": "Nếu lô hàng đến đúng hạn thì khách hàng đã không hủy đơn.",
+              "explanationBase": "'Had + S + V3' là câu điều kiện loại 3 đảo ngữ, mệnh đề chính dùng 'would (not) have + V3': 'would not have canceled'. Các thì còn lại không diễn tả giả định trái với quá khứ."
+            },
+            {
+              "orderNo": 27,
+              "content": "The warehouse manager is ______ for coordinating all outgoing shipments.",
+              "options": [
+                "responsible",
+                "responsive",
+                "respectable",
+                "respectful"
+              ],
+              "correctOption": "A",
+              "skillTag": "VOCAB_COLLOCATION",
+              "trapTags": [
+                "VOCAB_COLLOCATION",
+                "SIMILAR_SOUND"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "Quản lý kho ______ việc điều phối mọi lô hàng xuất đi.",
+              "explanationBase": "'be responsible for' = chịu trách nhiệm về. 'responsive' (phản hồi nhanh) thường đi với 'to'; 'respectable', 'respectful' có nghĩa khác (đáng kính, lễ phép) dù cùng dạng 'resp-'."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 6,
+      "instruction": "Part 6 – Hoàn thành đoạn văn: Đọc đoạn văn và chọn từ, cụm từ hoặc câu phù hợp cho mỗi chỗ trống.",
+      "groups": [
+        {
+          "key": "p6-g1",
+          "passageHtml": "<p><strong>Subject:</strong> Your Recent Order #88231</p><p>Dear Mr. Okafor,</p><p>Thank you for your order of ergonomic office chairs. We are writing to let you know that one of the chairs <strong>(1)</strong> ______ during shipping. We have already arranged a replacement, which will be delivered to your office on Thursday. <strong>(2)</strong> ______ the replacement is delivered, please keep the damaged chair so that our courier can collect it. Collection is provided at no additional <strong>(3)</strong> ______.</p><p><strong>(4)</strong> ______ Simply enter code SORRY10 when you place your next order.</p><p>Sincerely,<br/>Customer Care Team, Ridgeway Office Supplies</p>",
+          "imageFile": null,
+          "audioFile": null,
+          "accent": null,
+          "transcript": [],
+          "questions": [
+            {
+              "orderNo": 28,
+              "content": "We are writing to let you know that one of the chairs ______ during shipping.",
+              "options": [
+                "damages",
+                "was damaged",
+                "damaging",
+                "damage"
+              ],
+              "correctOption": "B",
+              "skillTag": "TENSE_VOICE",
+              "trapTags": [
+                "TENSE_VOICE"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 1,
+              "translationVi": "Chúng tôi viết thư để báo rằng một trong các chiếc ghế ______ trong quá trình vận chuyển.",
+              "explanationBase": "Chiếc ghế là đối tượng bị tác động, hành động xảy ra trong quá khứ → bị động quá khứ 'was damaged'. 'damages' (hiện tại chủ động), 'damaging', 'damage' đều sai cấu trúc."
+            },
+            {
+              "orderNo": 29,
+              "content": "______ the replacement is delivered, please keep the damaged chair so that our courier can collect it.",
+              "options": [
+                "Once",
+                "Despite",
+                "Unless",
+                "Whether"
+              ],
+              "correctOption": "A",
+              "skillTag": "CONJUNCTION",
+              "trapTags": [
+                "CONJUNCTION"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "______ ghế thay thế được giao tới, vui lòng giữ lại chiếc bị hỏng để người giao hàng thu hồi.",
+              "explanationBase": "'Once' = ngay khi, đi với mệnh đề và hợp logic thời gian. 'Despite' là giới từ; 'Unless' (nếu không) làm sai nghĩa; 'Whether' cần 'or not' / mệnh đề danh từ."
+            },
+            {
+              "orderNo": 30,
+              "content": "Collection is provided at no additional ______.",
+              "options": [
+                "costly",
+                "costing",
+                "cost",
+                "costed"
+              ],
+              "correctOption": "C",
+              "skillTag": "WORD_FORM",
+              "trapTags": [
+                "WORD_FORM",
+                "VOCAB_COLLOCATION"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 2,
+              "translationVi": "Việc thu hồi được cung cấp mà không tốn thêm ______.",
+              "explanationBase": "'no additional + danh từ': 'cost' (cụm 'at no additional cost' = không phát sinh chi phí). 'costly' là tính từ, 'costing' và 'costed' là dạng động từ."
+            },
+            {
+              "orderNo": 31,
+              "content": "Choose the sentence that best fits position (4).",
+              "options": [
+                "Our showroom is open daily from nine to six.",
+                "Please accept this discount code as an apology for the inconvenience.",
+                "The chairs are available in three colors.",
+                "Our factory is located in Ohio."
+              ],
+              "correctOption": "B",
+              "skillTag": "SENTENCE_INSERTION",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD",
+                "NOT_MENTIONED"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 4,
+              "translationVi": "Chọn câu phù hợp nhất cho vị trí (4). (A) Phòng trưng bày mở cửa hằng ngày từ 9 đến 6 giờ. (B) Vui lòng nhận mã giảm giá này như lời xin lỗi vì sự bất tiện. (C) Ghế có ba màu. (D) Nhà máy của chúng tôi nằm ở Ohio.",
+              "explanationBase": "Câu sau nói 'Simply enter code SORRY10' nên câu cần điền phải giới thiệu mã giảm giá: (B). Các câu khác không liên quan tới mã giảm giá hay việc đền bù."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 7,
+      "instruction": "Part 7 – Đọc hiểu: Đọc các đoạn văn và trả lời các câu hỏi liên quan.",
+      "groups": [
+        {
+          "key": "p7-g1",
+          "passageHtml": "<p><strong>MEMO</strong><br/>To: All Staff<br/>From: Karen Lowe, Finance Director<br/>Date: May 6<br/>Subject: Updated Travel Expense Policy</p><p>Effective June 1, the following changes will apply to all business travel reimbursements.</p><p>First, all expense reports must be submitted through the new online portal within ten days of the trip. Reports submitted by email or on paper will no longer be accepted.</p><p>Second, employees must book flights through the company's travel agency, Globe Travel, to receive the corporate discount. Flights booked elsewhere will be reimbursed only up to $300.</p><p>Third, meal expenses will be reimbursed at a flat rate of $55 per day, and itemized receipts for meals are no longer required. Hotel and taxi receipts must still be attached.</p><p>Employees with questions should contact Mr. Daniel Cho in Accounting at extension 214. Training sessions on the portal will be offered on May 20 and May 27.</p>",
+          "imageFile": null,
+          "audioFile": null,
+          "accent": null,
+          "transcript": [],
+          "questions": [
+            {
+              "orderNo": 32,
+              "content": "What is the purpose of the memo?",
+              "options": [
+                "To introduce a new travel agency.",
+                "To explain revised reimbursement rules.",
+                "To request payment for a trip.",
+                "To schedule portal training."
+              ],
+              "correctOption": "B",
+              "skillTag": "MAIN_IDEA",
+              "trapTags": [
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "450",
+              "difficultyLevel": 1,
+              "translationVi": "Mục đích của bản ghi nhớ là gì? (A) Giới thiệu đại lý du lịch mới. (B) Giải thích quy định hoàn chi phí đã sửa đổi. (C) Đề nghị thanh toán chuyến đi. (D) Lên lịch đào tạo cổng thông tin.",
+              "explanationBase": "Tiêu đề 'Updated Travel Expense Policy' và nội dung liệt kê các thay đổi về hoàn chi phí → (B). (A) và (D) chỉ là chi tiết phụ (Globe Travel đã là đại lý hiện có; đào tạo chỉ là một dòng cuối)."
+            },
+            {
+              "orderNo": 33,
+              "content": "What is indicated about meal expenses?",
+              "options": [
+                "They require itemized receipts.",
+                "They are capped at \\$300.",
+                "They are reimbursed at a fixed daily amount.",
+                "They must be submitted on paper."
+              ],
+              "correctOption": "C",
+              "skillTag": "DETAIL",
+              "trapTags": [
+                "PARAPHRASE",
+                "DISTRACTOR_KEYWORD"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Điều gì được nêu về chi phí ăn uống? (A) Cần hóa đơn chi tiết. (B) Giới hạn ở 300 đô. (C) Được hoàn với mức cố định mỗi ngày. (D) Phải nộp bằng giấy.",
+              "explanationBase": "'flat rate of $55 per day' = mức cố định mỗi ngày (C). (A) ngược lại: 'no longer required'. (B) $300 là giới hạn cho vé máy bay đặt ngoài. (D) báo cáo giấy không còn được chấp nhận."
+            },
+            {
+              "orderNo": 34,
+              "content": "What will happen if an employee books a flight with another company?",
+              "options": [
+                "The employee will be reimbursed up to a limit.",
+                "The report will be rejected.",
+                "The employee must attend training.",
+                "The corporate discount will double."
+              ],
+              "correctOption": "A",
+              "skillTag": "INFERENCE",
+              "trapTags": [
+                "PARAPHRASE",
+                "NOT_MENTIONED"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 4,
+              "translationVi": "Điều gì xảy ra nếu nhân viên đặt vé với công ty khác? (A) Được hoàn tiền tối đa đến một mức giới hạn. (B) Báo cáo sẽ bị từ chối. (C) Phải tham dự đào tạo. (D) Ưu đãi doanh nghiệp tăng gấp đôi.",
+              "explanationBase": "'Flights booked elsewhere will be reimbursed only up to $300' = vẫn được hoàn nhưng có giới hạn (A). (B) quá mạnh: văn bản không nói bị từ chối. (C), (D) không liên quan."
+            }
+          ]
+        },
+        {
+          "key": "p7-g2",
+          "passageHtml": "<div class=\"doc\"><p><strong>WANTED: Warehouse Supervisor – Northgate Distribution</strong></p><p>Northgate Distribution is seeking an experienced warehouse supervisor to manage a team of 25 employees at its Denver site.</p><ul><li>At least three years of experience supervising a team in logistics</li><li>Knowledge of inventory software</li><li>Ability to work some weekends</li></ul><p>Benefits: health insurance, 15 vacation days, tuition support.</p><p>To apply, send a résumé and cover letter to hiring@northgatedist.com by June 15.</p></div><hr/><div class=\"doc\"><p><strong>Email</strong><br/>From: Samuel Reyes<br/>To: hiring@northgatedist.com<br/>Date: June 10<br/>Subject: Warehouse Supervisor Position</p><p>Dear Hiring Manager,</p><p>I am writing to apply for the warehouse supervisor position. For the past four years, I have managed a team of 18 workers at Pacific Freight in Portland, where I introduced an inventory tracking system that reduced shipping errors by 30 percent. I am willing to relocate to Denver and can work weekends. However, my cover letter is not ready yet; I will send it by June 13 along with two references. My résumé is attached.</p><p>Sincerely,<br/>Samuel Reyes</p></div>",
+          "imageFile": null,
+          "audioFile": null,
+          "accent": null,
+          "transcript": [],
+          "questions": [
+            {
+              "orderNo": 35,
+              "content": "What is indicated about Mr. Reyes?",
+              "options": [
+                "He has worked at Northgate before.",
+                "He is unable to work weekends.",
+                "He is willing to relocate.",
+                "He recently completed a degree."
+              ],
+              "correctOption": "C",
+              "skillTag": "DETAIL",
+              "trapTags": [
+                "PARAPHRASE",
+                "NOT_MENTIONED"
+              ],
+              "targetBand": "650",
+              "difficultyLevel": 3,
+              "translationVi": "Điều gì được nêu về ông Reyes? (A) Từng làm ở Northgate. (B) Không thể làm cuối tuần. (C) Sẵn sàng chuyển chỗ ở. (D) Vừa hoàn thành bằng cấp.",
+              "explanationBase": "Email: 'I am willing to relocate to Denver' (C). (B) ngược lại: ông 'can work weekends'. (A) ông làm ở Pacific Freight. (D) không đề cập."
+            },
+            {
+              "orderNo": 36,
+              "content": "Which requirement in the advertisement does Mr. Reyes meet?",
+              "options": [
+                "Familiarity with Spanish.",
+                "A degree in logistics.",
+                "Willingness to work holidays.",
+                "Experience supervising a team for at least three years."
+              ],
+              "correctOption": "D",
+              "skillTag": "CROSS_REFERENCE",
+              "trapTags": [
+                "NOT_MENTIONED",
+                "PARAPHRASE"
+              ],
+              "targetBand": "800+",
+              "difficultyLevel": 5,
+              "translationVi": "Yêu cầu nào trong quảng cáo mà ông Reyes đáp ứng? (A) Biết tiếng Tây Ban Nha. (B) Bằng cấp về logistics. (C) Sẵn sàng làm ngày lễ. (D) Có kinh nghiệm giám sát đội nhóm ít nhất ba năm.",
+              "explanationBase": "Quảng cáo yêu cầu ít nhất ba năm giám sát; email nói 'for the past four years, I have managed a team of 18 workers' → đáp ứng (D). (A), (B), (C) không có trong quảng cáo; 'some weekends' khác với 'holidays'."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
