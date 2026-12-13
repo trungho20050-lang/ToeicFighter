@@ -20,7 +20,7 @@ const NAV = [
   { href: "/flashcards", label: "Flashcard SRS", icon: Layers },
   { href: "/analytics", label: "Phân tích & Pace", icon: LineChart },
 ];
-const PUBLIC = ["/", "/login", "/register", "/auth/callback"];
+const PUBLIC = ["/", "/login", "/register", "/auth/callback", "/auth/verify-email"];
 const PUBLIC_OR_AUTH = ["/quick-test"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
-import { hashSecret } from "@/server/crypto";
-import { getStore, issueSession } from "@/server/store";
+import {
+  generate5DigitCode,
+  hashSecret,
+  maskEmail,
+  signPendingEmailToken,
+} from "@/server/crypto";
+import { sendGoogleLoginOtpEmail } from "@/server/email";
+import { getStore } from "@/server/store";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -71,14 +77,38 @@ export async function GET(req: Request) {
       user.authProvider = "GOOGLE";
     }
 
-    const session = issueSession(s, user);
-    const hash = new URLSearchParams({
-      accessToken: session.accessToken,
-      refreshToken: session.refreshToken,
-      next: nextPath,
-    }).toString();
+    // Generate 5-digit random code & send verification email with beloved teacher photo
+    const otpCode = generate5DigitCode();
+    const now = Date.now();
+    const mailResult = await sendGoogleLoginOtpEmail({
+      toEmail: user.email,
+      fullName: user.fullName,
+      code: otpCode,
+      siteOrigin: url.origin,
+    });
 
-    return NextResponse.redirect(`${url.origin}/auth/callback#${hash}`);
+    if (!mailResult.sent) {
+      const fail = new URL(nextPath === "/quick-test" ? "/quick-test" : "/login", url.origin);
+      fail.searchParams.set("oauthError", "email_not_configured");
+      return NextResponse.redirect(fail);
+    }
+
+    s.emailOtps.push({
+      userId: user.id,
+      email: user.email,
+      codeHash: hashSecret(otpCode),
+      expiresAt: now + 300_000,
+      attemptCount: 0,
+      isUsed: false,
+      createdAt: now,
+    });
+
+    const pendingToken = signPendingEmailToken({ sub: user.id, email: user.email, next: nextPath }, 600);
+    const verifyUrl = new URL("/auth/verify-email", url.origin);
+    verifyUrl.searchParams.set("token", pendingToken);
+    verifyUrl.searchParams.set("email", maskEmail(user.email));
+    verifyUrl.searchParams.set("next", nextPath);
+    return NextResponse.redirect(verifyUrl);
   } catch {
     const fail = new URL("/login", url.origin);
     fail.searchParams.set("oauthError", "google_oauth_failed");

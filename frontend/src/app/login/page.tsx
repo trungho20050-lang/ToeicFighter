@@ -30,6 +30,8 @@ export default function LoginPage() {
     const oauthErr = params.get("oauthError");
     if (oauthErr === "google_not_configured") {
       setErr("Đăng nhập Google OAuth chưa được cấu hình trên máy chủ (thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).");
+    } else if (oauthErr === "email_not_configured") {
+      setErr("Cổng gửi email mã xác nhận 5 chữ số chưa được cấu hình trên máy chủ (thiếu GMAIL_USER / GMAIL_APP_PASSWORD hoặc RESEND_API_KEY).");
     } else if (oauthErr === "google_oauth_failed") {
       setErr("Xác thực tài khoản Google không thành công. Vui lòng thử lại.");
     }

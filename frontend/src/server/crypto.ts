@@ -56,6 +56,49 @@ export function generateOtpCode(): string {
   return String(crypto.randomInt(100000, 1000000));
 }
 
+export function generate5DigitCode(): string {
+  return String(crypto.randomInt(10000, 100000));
+}
+
+export interface PendingEmailClaims {
+  purpose: "email_otp";
+  sub: number;
+  email: string;
+  next: string;
+  exp: number;
+}
+
+export function signPendingEmailToken(payload: Omit<PendingEmailClaims, "purpose" | "exp">, ttlSec = 600): string {
+  const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const body = b64url(JSON.stringify({ ...payload, purpose: "email_otp", exp: Math.floor(Date.now() / 1000) + ttlSec }));
+  const sig = crypto.createHmac("sha256", JWT_SECRET).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${sig}`;
+}
+
+export function verifyPendingEmailToken(token: string): PendingEmailClaims | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [h, b, sig] = parts;
+    const expected = crypto.createHmac("sha256", JWT_SECRET).update(`${h}.${b}`).digest("base64url");
+    const a = Buffer.from(sig);
+    const c = Buffer.from(expected);
+    if (a.length !== c.length || !crypto.timingSafeEqual(a, c)) return null;
+    const claims = JSON.parse(Buffer.from(b, "base64url").toString("utf8")) as PendingEmailClaims;
+    if (claims.purpose !== "email_otp" || !claims.exp || claims.exp < Math.floor(Date.now() / 1000)) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+export function maskEmail(email: string): string {
+  const [name, domain] = email.split("@");
+  if (!name || !domain) return "***";
+  const visible = name.length <= 2 ? name[0] : name.slice(0, 2);
+  return `${visible}***@${domain}`;
+}
+
 const VN_PHONE_RE = /^(0|\+84)(3|5|7|8|9)\d{8}$/;
 
 export function normalizeVietnamPhone(raw: string | null | undefined): string | null {

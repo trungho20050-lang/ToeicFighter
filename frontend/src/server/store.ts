@@ -38,6 +38,16 @@ export interface StoredOtp {
   createdAt: number;
 }
 
+export interface StoredEmailOtp {
+  userId: number;
+  email: string;
+  codeHash: string;
+  expiresAt: number;
+  attemptCount: number;
+  isUsed: boolean;
+  createdAt: number;
+}
+
 export interface StoredQuestion {
   id: number;
   examId: number;
@@ -175,6 +185,7 @@ export interface StoreState {
   users: StoredUser[];
   refreshTokens: StoredRefreshToken[];
   otps: StoredOtp[];
+  emailOtps: StoredEmailOtp[];
   exams: StoredExam[];
   questionsById: Map<number, { question: StoredQuestion; group: StoredGroup; exam: StoredExam }>;
   attempts: StoredAttempt[];
@@ -264,6 +275,7 @@ function createInitialStore(): StoreState {
     users: [],
     refreshTokens: [],
     otps: [],
+    emailOtps: [],
     exams: [],
     questionsById: new Map(),
     attempts: [],
