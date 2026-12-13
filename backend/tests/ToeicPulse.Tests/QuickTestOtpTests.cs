@@ -1,29 +1,51 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ToeicPulse.Api.Services;
 using Xunit;
 
 namespace ToeicPulse.Tests;
 
-public class QuickTestDevFactory : ToeicWebAppFactory
+public sealed class CapturingSmsSender : ISmsOtpSender
 {
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    public ConcurrentDictionary<string, string> LastCodes { get; } = new();
+
+    public Task<bool> SendOtpAsync(string normalizedPhone, string code, CancellationToken ct = default)
     {
-        base.ConfigureWebHost(builder);
-        builder.UseEnvironment("Development");
+        LastCodes[normalizedPhone] = code;
+        return Task.FromResult(true);
     }
 }
 
-public class QuickTestOtpTests : IClassFixture<QuickTestDevFactory>
+public class QuickTestFactory : ToeicWebAppFactory
 {
+    public CapturingSmsSender SmsCapture { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<ISmsOtpSender>();
+            services.AddSingleton<ISmsOtpSender>(SmsCapture);
+        });
+    }
+}
+
+public class QuickTestOtpTests : IClassFixture<QuickTestFactory>
+{
+    private readonly QuickTestFactory _factory;
     private readonly HttpClient _client;
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
-    public QuickTestOtpTests(QuickTestDevFactory factory)
+    public QuickTestOtpTests(QuickTestFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -48,7 +70,7 @@ public class QuickTestOtpTests : IClassFixture<QuickTestDevFactory>
     }
 
     [Fact]
-    public async Task QuickTest_EnforcesGoogleAuthAndPhoneOtp_ThenAllowsStart()
+    public async Task QuickTest_EnforcesGoogleAuthAndPhoneOtp_NeverLeaksOtpInResponse_ThenAllowsStart()
     {
         // 1. Local email/password user is blocked from Quick Test (google_auth_required)
         var localEmail = $"local_{Guid.NewGuid():N}@toeicpulse.vn";
@@ -80,13 +102,13 @@ public class QuickTestOtpTests : IClassFixture<QuickTestDevFactory>
         var badPhone = await _client.PostAsJsonAsync("/api/auth/phone/send-otp", new { phoneNumber = "12345" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, badPhone.StatusCode);
 
-        // 4. Send valid OTP
+        // 4. Send valid OTP — verify OTP is NOT leaked in HTTP response
         var sendResp = await _client.PostAsJsonAsync("/api/auth/phone/send-otp", new { phoneNumber = "0912345678" });
         sendResp.EnsureSuccessStatusCode();
-        var sendBody = await sendResp.Content.ReadFromJsonAsync<JsonElement>(JsonOpts);
-        var otpCode = sendBody.GetProperty("devOtpPreview").GetString();
-        Assert.NotNull(otpCode);
+        var sendRaw = await sendResp.Content.ReadAsStringAsync();
+        Assert.True(_factory.SmsCapture.LastCodes.TryGetValue("+84912345678", out var otpCode));
         Assert.Equal(6, otpCode!.Length);
+        Assert.DoesNotContain(otpCode, sendRaw);
 
         // 5. Wrong OTP rejected (400)
         var wrongCode = otpCode == "000000" ? "111111" : "000000";

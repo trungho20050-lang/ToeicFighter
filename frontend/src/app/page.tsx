@@ -1,13 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  Activity, Brain, Gauge, Target, Loader2, ArrowRight, Sparkles, CheckCircle2,
+  Activity, Brain, Gauge, Target, ArrowRight, Sparkles, CheckCircle2,
   Layers, SplitSquareHorizontal, ShieldCheck, Quote, ChevronLeft, ChevronRight,
 } from "lucide-react";
-import { loginWith } from "@/lib/api";
-import { errMsg } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 
 const PILLARS = [
@@ -56,24 +53,8 @@ const TESTIMONIALS = [
 ];
 
 export default function Landing() {
-  const router = useRouter();
   const token = useAuthStore((s) => s.accessToken);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState("");
   const [tIdx, setTIdx] = useState(0);
-
-  const demo = async () => {
-    setLoading(true);
-    setErr("");
-    try {
-      await loginWith("/auth/login", { email: "demo@toeicpulse.vn", password: "ToeicPulse123!" });
-      router.push("/dashboard");
-    } catch (e) {
-      setErr(errMsg(e));
-      setLoading(false);
-    }
-  };
-
   const t = TESTIMONIALS[tIdx];
 
   return (
@@ -121,15 +102,13 @@ export default function Landing() {
               </p>
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <button onClick={demo} disabled={loading} className="btn-accent px-6 py-3.5 text-base">
-                  {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-5 w-5" aria-hidden="true" />}
-                  Dùng thử ngay (Tài khoản Demo)
-                </button>
+                <Link href="/quick-test" className="btn-accent px-6 py-3.5 text-base">
+                  Làm Test nhanh trình độ <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                </Link>
                 <Link href="/register" className="btn-secondary px-6 py-3.5 text-base">
-                  Tạo lộ trình cá nhân miễn phí
+                  Tạo tài khoản miễn phí
                 </Link>
               </div>
-              {err && <p role="alert" className="text-sm font-medium text-rose-600">{err}</p>}
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-semibold text-slate-500">
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-600" aria-hidden="true" /> Chấm điểm chuẩn thang 990</span>
@@ -138,7 +117,7 @@ export default function Landing() {
               </div>
             </div>
 
-            {/* Interactive Product Preview Bento Card */}
+            {/* Product Preview Bento Card */}
             <div className="lg:col-span-5">
               <div className="card space-y-4 border-brand-200/80 bg-white/95 p-6 shadow-card-hover">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -259,16 +238,16 @@ export default function Landing() {
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-200">
                 <Gauge className="h-4 w-4" aria-hidden="true" /> Bắt đầu ngay hôm nay
               </div>
-              <h2 className="text-2xl font-extrabold sm:text-3xl">Làm bài Placement 15 phút để vẽ bản đồ điểm yếu</h2>
+              <h2 className="text-2xl font-extrabold sm:text-3xl">Làm bài Test nhanh 15 phút để vẽ bản đồ điểm yếu</h2>
               <p className="max-w-xl text-sm text-brand-100">
-                Hoàn toàn miễn phí cho bộ đề tiêu chuẩn. Trải nghiệm ngay tài khoản Demo với dữ liệu đầy đủ hoặc tạo tài khoản mới.
+                Hoàn toàn miễn phí cho bộ đề tiêu chuẩn. Tạo tài khoản hoặc đăng nhập Google để nhận lộ trình 30 ngày cá nhân hóa.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-3">
-              <button onClick={demo} disabled={loading} className="btn-accent px-6 py-3 text-sm">
-                Dùng thử Demo <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <Link href="/register" className="btn bg-white text-brand-800 hover:bg-brand-50 px-6 py-3 text-sm">
+              <Link href="/quick-test" className="btn-accent px-6 py-3 text-sm">
+                Bắt đầu Test nhanh <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link href="/register" className="btn bg-white px-6 py-3 text-sm text-brand-800 hover:bg-brand-50">
                 Đăng ký miễn phí
               </Link>
             </div>

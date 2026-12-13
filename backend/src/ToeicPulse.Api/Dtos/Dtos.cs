@@ -54,7 +54,7 @@ public record RefreshRequest(string RefreshToken);
 public record LogoutRequest(string? RefreshToken);
 public record GoalsRequest(int TargetScore, DateTime? ExamDate);
 public record SendOtpRequest(string PhoneNumber);
-public record SendOtpResult(string MaskedPhone, int ExpiresInSec, int CooldownSec, string DeliveryMode, string? DevOtpPreview);
+public record SendOtpResult(string MaskedPhone, int ExpiresInSec, int CooldownSec);
 public record VerifyOtpRequest(string PhoneNumber, string Code);
 public record UserDto(int Id, string Email, string FullName, string Role, string Tier, int TargetScore, DateTime? ExamDate, int StreakDays, bool HasCompletedPlacement, string AuthProvider, string? PhoneNumber, bool PhoneVerified);
 public record AuthResult(string AccessToken, string RefreshToken, UserDto User);

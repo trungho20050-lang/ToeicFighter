@@ -61,14 +61,17 @@ public class AuthController : ApiBase
     [HttpPost("auth/google")]
     public async Task<IActionResult> Google(GoogleRequest r)
     {
-        var email = string.IsNullOrWhiteSpace(r.Email) ? "google.demo@toeicpulse.vn" : r.Email.Trim().ToLowerInvariant();
+        var email = (r.Email ?? "").Trim().ToLowerInvariant();
+        if (!email.Contains('@'))
+            return BadRequest(new { code = "invalid_google_email", message = "Thiếu thông tin email xác thực từ Google." });
+
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
         if (user == null)
         {
             user = new User
             {
                 Email = email,
-                FullName = string.IsNullOrWhiteSpace(r.FullName) ? "Google User" : r.FullName.Trim(),
+                FullName = string.IsNullOrWhiteSpace(r.FullName) ? email.Split('@')[0] : r.FullName.Trim(),
                 AuthProvider = "GOOGLE",
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"))
             };

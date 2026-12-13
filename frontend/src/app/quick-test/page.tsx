@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  CheckCircle2, Gauge, KeyRound, Loader2, Phone, ShieldCheck, ArrowRight, Sparkles, Clock,
+  CheckCircle2, Gauge, KeyRound, Loader2, Phone, ShieldCheck, ArrowRight, Clock,
 } from "lucide-react";
-import { api, loginWith } from "@/lib/api";
+import { API_BASE, api } from "@/lib/api";
 import { ErrorBox, PageHeader } from "@/components/ui";
 import { QuickQuestion } from "@/components/QuickQuestion";
 import { Radar7PartsChart } from "@/components/Charts";
@@ -19,14 +19,21 @@ import type {
   User,
 } from "@/types/toeic";
 
+function GoogleIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+    </svg>
+  );
+}
+
 export default function QuickTestPage() {
   const { user, accessToken, setUser } = useAuthStore();
   const isGoogle = !!accessToken && user?.authProvider === "GOOGLE";
   const isPhoneVerified = isGoogle && !!user?.phoneVerified;
-
-  // Step 1: Google sign-in form (demo/OAuth)
-  const [gEmail, setGEmail] = useState("");
-  const [gName, setGName] = useState("");
 
   // Step 2: Phone + OTP state
   const [phone, setPhone] = useState("");
@@ -48,20 +55,27 @@ export default function QuickTestPage() {
   const [err, setErr] = useState("");
   const qStartRef = useRef(Date.now());
 
-  // Refresh current user profile when logged in to ensure authProvider/phoneVerified are up to date
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthErr = params.get("oauthError");
+    if (oauthErr === "google_not_configured") {
+      setErr("Đăng nhập Google OAuth chưa được cấu hình trên máy chủ (thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).");
+    } else if (oauthErr === "google_oauth_failed") {
+      setErr("Xác thực Google không thành công. Vui lòng thử lại.");
+    }
+  }, []);
+
   useEffect(() => {
     if (!accessToken) return;
     api.get<User>("/users/me").then(setUser).catch(() => {});
   }, [accessToken, setUser]);
 
-  // OTP resend cooldown timer
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
     return () => clearInterval(t);
   }, [cooldown]);
 
-  // Quick test elapsed timer
   useEffect(() => {
     if (phase !== "run") return;
     const t = setInterval(() => setElapsedSec((s) => s + 1), 1000);
@@ -78,16 +92,6 @@ export default function QuickTestPage() {
     } finally {
       setBusy(false);
     }
-  };
-
-  const handleGoogleSignIn = (e: React.FormEvent) => {
-    e.preventDefault();
-    void wrap(async () => {
-      await loginWith("/auth/google", {
-        email: gEmail.trim() || "google.learner@gmail.com",
-        fullName: gName.trim() || "Học viên Google",
-      });
-    });
   };
 
   const handleSendOtp = (e: React.FormEvent) => {
@@ -206,7 +210,7 @@ export default function QuickTestPage() {
 
       {err && <ErrorBox error={err} />}
 
-      {/* STEP 1: Google Sign-In Gate */}
+      {/* STEP 1: Google OAuth 2.0 Sign-In Gate */}
       {activeStep === 1 && (
         <div className="card space-y-5 p-6 sm:p-8">
           <div className="space-y-1.5">
@@ -214,41 +218,17 @@ export default function QuickTestPage() {
             <h2 className="text-xl font-extrabold text-slate-900">Đăng nhập bằng tài khoản Google</h2>
             <p className="text-sm text-slate-600">
               {accessToken && user?.authProvider !== "GOOGLE"
-                ? `Bạn đang đăng nhập bằng email/mật khẩu (${user?.email}). Hãy liên kết hoặc đăng nhập bằng tài khoản Google để mở khóa bài Test nhanh.`
-                : "Để lưu kết quả đánh giá trình độ và lộ trình 30 ngày, vui lòng đăng nhập bằng tài khoản Google."}
+                ? `Bạn đang đăng nhập bằng email/mật khẩu (${user?.email}). Hãy xác thực bằng tài khoản Google để mở khóa bài Test nhanh.`
+                : "Để lưu kết quả đánh giá trình độ và lộ trình 30 ngày, vui lòng đăng nhập bằng tài khoản Google của bạn."}
             </p>
           </div>
 
-          <form onSubmit={handleGoogleSignIn} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="qt-gemail" className="label">Email Google (tùy chọn cho bản Demo)</label>
-                <input
-                  id="qt-gemail"
-                  type="email"
-                  className="input"
-                  placeholder="ban@gmail.com"
-                  value={gEmail}
-                  onChange={(e) => setGEmail(e.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="qt-gname" className="label">Tên hiển thị</label>
-                <input
-                  id="qt-gname"
-                  type="text"
-                  className="input"
-                  placeholder="Nguyễn Văn A"
-                  value={gName}
-                  onChange={(e) => setGName(e.target.value)}
-                />
-              </div>
-            </div>
-            <button type="submit" disabled={busy} className="btn-primary w-full py-3 text-base">
-              {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-5 w-5" aria-hidden="true" />}
-              Tiếp tục với Google
-            </button>
-          </form>
+          <a
+            href={`${API_BASE}/api/auth/google/start?next=/quick-test`}
+            className="btn-secondary w-full py-3.5 text-base font-bold"
+          >
+            <GoogleIcon /> Tiếp tục với Google
+          </a>
         </div>
       )}
 
@@ -259,7 +239,7 @@ export default function QuickTestPage() {
             <span className="badge bg-accent-100 text-accent-700">Bước 2 / 3 · Xác thực SMS OTP</span>
             <h2 className="text-xl font-extrabold text-slate-900">Thêm số điện thoại &amp; nhận mã OTP</h2>
             <p className="text-sm text-slate-600">
-              Nhập số điện thoại Việt Nam của bạn. Hệ thống sẽ gửi mã OTP gồm 6 chữ số (hiệu lực 5 phút) để xác thực trước khi vào bài Test nhanh.
+              Nhập số điện thoại Việt Nam của bạn. Hệ thống sẽ gửi tin nhắn SMS chứa mã OTP gồm 6 chữ số (hiệu lực 5 phút) để xác thực trước khi vào bài Test nhanh.
             </p>
           </div>
 
@@ -291,24 +271,8 @@ export default function QuickTestPage() {
           {otpSent && (
             <div className="space-y-4 border-t border-slate-100 pt-5">
               <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-3.5 text-sm text-brand-900">
-                Đã gửi mã OTP 6 chữ số tới số <b className="font-mono">{otpSent.maskedPhone}</b> (hiệu lực {Math.floor(otpSent.expiresInSec / 60)} phút).
+                Đã gửi mã OTP 6 chữ số tới số <b className="font-mono">{otpSent.maskedPhone}</b> (hiệu lực {Math.floor(otpSent.expiresInSec / 60)} phút). Vui lòng kiểm tra tin nhắn SMS.
               </div>
-
-              {otpSent.devOtpPreview && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-950">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                    <span>Chế độ Dev Sandbox (chưa gắn cổng SMS): mã OTP của bạn là <b className="font-mono text-base tracking-widest">{otpSent.devOtpPreview}</b></span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setOtpCode(otpSent.devOtpPreview ?? "")}
-                    className="btn-secondary py-1.5 text-xs"
-                  >
-                    Điền nhanh mã
-                  </button>
-                </div>
-              )}
 
               <form onSubmit={handleVerifyOtp} className="space-y-3">
                 <label htmlFor="qt-otp" className="label">Nhập mã OTP (6 chữ số)</label>

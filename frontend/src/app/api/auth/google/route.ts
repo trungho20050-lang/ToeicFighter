@@ -4,8 +4,29 @@ import { getStore, issueSession } from "@/server/store";
 
 export async function POST(req: Request) {
   try {
-    const body = (await req.json().catch(() => ({}))) as { email?: string; fullName?: string };
-    const email = (body.email?.trim() || "google.demo@toeicpulse.vn").toLowerCase();
+    const body = (await req.json().catch(() => ({}))) as { idToken?: string };
+    const idToken = body.idToken?.trim();
+    if (!idToken) {
+      return NextResponse.json(
+        { code: "google_token_required", message: "Thiếu Google ID token hợp lệ. Vui lòng đăng nhập qua cổng Google OAuth." },
+        { status: 400 },
+      );
+    }
+
+    const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    if (!verifyRes.ok) {
+      return NextResponse.json({ code: "invalid_google_token", message: "Token xác thực Google không hợp lệ hoặc đã hết hạn." }, { status: 401 });
+    }
+    const info = (await verifyRes.json()) as { email?: string; name?: string; aud?: string; email_verified?: string };
+    const expectedClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    if (expectedClientId && info.aud !== expectedClientId) {
+      return NextResponse.json({ code: "invalid_google_audience", message: "Token Google không thuộc ứng dụng này." }, { status: 401 });
+    }
+    if (!info.email || info.email_verified !== "true") {
+      return NextResponse.json({ code: "google_email_unverified", message: "Tài khoản Google chưa xác minh email." }, { status: 401 });
+    }
+
+    const email = info.email.toLowerCase();
     const s = getStore();
     let user = s.users.find((u) => u.email === email);
     if (!user) {
@@ -13,7 +34,7 @@ export async function POST(req: Request) {
         id: ++s.seq,
         email,
         passwordHash: hashSecret(crypto.randomUUID()),
-        fullName: body.fullName?.trim() || "Google User",
+        fullName: info.name?.trim() || email.split("@")[0],
         role: "USER",
         tier: "FREE",
         authProvider: "GOOGLE",
@@ -32,6 +53,6 @@ export async function POST(req: Request) {
     }
     return NextResponse.json(issueSession(s, user));
   } catch {
-    return NextResponse.json({ error: "Lỗi đăng nhập Google." }, { status: 400 });
+    return NextResponse.json({ error: "Lỗi xác thực tài khoản Google." }, { status: 500 });
   }
 }

@@ -11,7 +11,7 @@ namespace ToeicPulse.Api.Services;
 
 public sealed class SmsOptions
 {
-    public string Provider { get; set; } = "DevConsole"; // DevConsole | Twilio | eSMS
+    public string Provider { get; set; } = ""; // Twilio | eSMS
     public string TwilioAccountSid { get; set; } = "";
     public string TwilioAuthToken { get; set; } = "";
     public string TwilioFrom { get; set; } = "";
@@ -42,29 +42,28 @@ public static class PhoneNumberHelper
 
 public interface ISmsOtpSender
 {
-    Task<string> SendOtpAsync(string normalizedPhone, string code, CancellationToken ct = default);
+    Task<bool> SendOtpAsync(string normalizedPhone, string code, CancellationToken ct = default);
 }
 
 public sealed class SmsOtpSender : ISmsOtpSender
 {
     private readonly SmsOptions _opts;
     private readonly HttpClient _http;
-    private readonly ILogger<SmsOtpSender> _log;
 
-    public SmsOtpSender(SmsOptions opts, HttpClient http, ILogger<SmsOtpSender> log)
+    public SmsOtpSender(SmsOptions opts, HttpClient http)
     {
         _opts = opts;
         _http = http;
-        _log = log;
     }
 
-    public async Task<string> SendOtpAsync(string normalizedPhone, string code, CancellationToken ct = default)
+    public async Task<bool> SendOtpAsync(string normalizedPhone, string code, CancellationToken ct = default)
     {
-        var message = $"[ToeicPulse] Ma OTP xac thuc Test nhanh cua ban la: {code}. Co hieu luc trong 5 phut.";
+        var message = $"[ToeicPulse] Ma OTP xac thuc cua ban la: {code}. Co hieu luc trong 5 phut.";
 
         if (_opts.Provider.Equals("Twilio", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(_opts.TwilioAccountSid)
-            && !string.IsNullOrWhiteSpace(_opts.TwilioAuthToken))
+            && !string.IsNullOrWhiteSpace(_opts.TwilioAuthToken)
+            && !string.IsNullOrWhiteSpace(_opts.TwilioFrom))
         {
             var req = new HttpRequestMessage(HttpMethod.Post, $"https://api.twilio.com/2010-04-01/Accounts/{_opts.TwilioAccountSid}/Messages.json");
             var basic = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{_opts.TwilioAccountSid}:{_opts.TwilioAuthToken}"));
@@ -77,7 +76,7 @@ public sealed class SmsOtpSender : ISmsOtpSender
             });
             var resp = await _http.SendAsync(req, ct);
             resp.EnsureSuccessStatusCode();
-            return "SMS_TWILIO";
+            return true;
         }
 
         if (_opts.Provider.Equals("eSMS", StringComparison.OrdinalIgnoreCase)
@@ -95,11 +94,10 @@ public sealed class SmsOtpSender : ISmsOtpSender
             };
             var resp = await _http.PostAsJsonAsync("https://rest.esms.vn/MainService.svc/json/SendMultipleMessage_V4_post_json/", payload, ct);
             resp.EnsureSuccessStatusCode();
-            return "SMS_ESMS";
+            return true;
         }
 
-        _log.LogInformation("[DEV SMS OTP] To {MaskedPhone} => OTP={Code} (valid 5m)", PhoneNumberHelper.Mask(normalizedPhone), code);
-        return "DEV_SANDBOX";
+        return false;
     }
 }
 
@@ -111,13 +109,11 @@ public sealed class OtpService
 
     private readonly AppDbContext _db;
     private readonly ISmsOtpSender _sender;
-    private readonly IWebHostEnvironment _env;
 
-    public OtpService(AppDbContext db, ISmsOtpSender sender, IWebHostEnvironment env)
+    public OtpService(AppDbContext db, ISmsOtpSender sender)
     {
         _db = db;
         _sender = sender;
-        _env = env;
     }
 
     public async Task<(int StatusCode, object Body)> SendAsync(int userId, string? rawPhone, CancellationToken ct = default)
@@ -139,20 +135,23 @@ public sealed class OtpService
         }
 
         var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-        var otp = new PhoneOtp
+        var sent = await _sender.SendOtpAsync(phone, code, ct);
+        if (!sent)
+        {
+            return (503, new { code = "sms_provider_not_configured", message = "Cổng gửi SMS OTP chưa được cấu hình trên máy chủ. Vui lòng liên hệ quản trị viên." });
+        }
+
+        _db.PhoneOtps.Add(new PhoneOtp
         {
             UserId = userId,
             PhoneNumber = phone,
             CodeHash = BCrypt.Net.BCrypt.HashPassword(code),
             ExpiresAt = now.AddSeconds(OtpTtlSeconds),
             CreatedAt = now,
-        };
-        _db.PhoneOtps.Add(otp);
+        });
         await _db.SaveChangesAsync(ct);
 
-        var mode = await _sender.SendOtpAsync(phone, code, ct);
-        string? preview = (mode == "DEV_SANDBOX" && !_env.IsProduction()) ? code : null;
-        return (200, new SendOtpResult(PhoneNumberHelper.Mask(phone), OtpTtlSeconds, ResendCooldownSeconds, mode, preview));
+        return (200, new SendOtpResult(PhoneNumberHelper.Mask(phone), OtpTtlSeconds, ResendCooldownSeconds));
     }
 
     public async Task<(int StatusCode, object Body)> VerifyAsync(User user, string? rawPhone, string? rawCode, CancellationToken ct = default)

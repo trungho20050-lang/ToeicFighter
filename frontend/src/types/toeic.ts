@@ -12,8 +12,6 @@ export interface SendOtpResult {
   maskedPhone: string;
   expiresInSec: number;
   cooldownSec: number;
-  deliveryMode: string;
-  devOtpPreview?: string | null;
 }
 export interface AuthResult { accessToken: string; refreshToken: string; user: User }
 

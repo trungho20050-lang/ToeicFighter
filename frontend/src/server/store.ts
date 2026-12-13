@@ -1,7 +1,6 @@
 import exam01 from "./data/exam-01-mini-7parts.json";
 import exam02 from "./data/exam-02-business-full.json";
 import { createRefreshTokenValue, hashSecret, signAccessToken, verifyAccessToken } from "./crypto";
-import { calcListening, calcReading, TRAP_NAMES_VI } from "./domain";
 import type { AiExplanation, AuthResult, PlacementResult, TranscriptLine, User } from "@/types/toeic";
 
 export interface StoredUser {
@@ -274,108 +273,31 @@ function createInitialStore(): StoreState {
     reports: [],
   };
 
-  const demo: StoredUser = {
-    id: ++s.seq,
-    email: "demo@toeicpulse.vn",
-    passwordHash: hashSecret("ToeicPulse123!"),
-    fullName: "Học viên Demo",
-    role: "USER",
-    tier: "PRO",
-    authProvider: "LOCAL",
-    phoneNumber: null,
-    phoneVerified: false,
-    targetScore: 750,
-    examDate: new Date(Date.now() + 60 * 86400_000).toISOString(),
-    streakDays: 4,
-    lastStudyDate: new Date(Date.now() - 86400_000).toISOString().slice(0, 10),
-    lastSprintDate: null,
-    hasCompletedPlacement: true,
-  };
-  const admin: StoredUser = {
-    id: ++s.seq,
-    email: "admin@toeicpulse.vn",
-    passwordHash: hashSecret("AdminPulse123!"),
-    fullName: "Quản trị viên",
-    role: "ADMIN",
-    tier: "PRO",
-    authProvider: "LOCAL",
-    phoneNumber: null,
-    phoneVerified: false,
-    targetScore: 900,
-    examDate: null,
-    streakDays: 1,
-    lastStudyDate: null,
-    lastSprintDate: null,
-    hasCompletedPlacement: true,
-  };
-  s.users.push(demo, admin);
-
-  const e1 = importExamIntoStore(s, exam01 as unknown as RawExamJson);
-  importExamIntoStore(s, exam02 as unknown as RawExamJson);
-
-  // Seed 1 completed attempt + due mistakes + 5 flashcards for demo user
-  const allQs = e1.parts.flatMap((p) => p.groups.flatMap((g) => g.questions));
-  const answers = new Map<number, StoredAnswer>();
-  let lc = 0, lt = 0, rc = 0, rt = 0;
-  allQs.forEach((q, idx) => {
-    const wrong = (idx + 1) % 3 === 0;
-    const correctIdx = q.correctOption.charCodeAt(0) - 65;
-    const sel = wrong ? String.fromCharCode(65 + ((correctIdx + 1) % q.options.length)) : q.correctOption;
-    const isCorrect = sel === q.correctOption;
-    if (q.partNumber <= 4) { lt++; if (isCorrect) lc++; } else { rt++; if (isCorrect) rc++; }
-    const timeSpentSec = q.partNumber === 5 ? 34 : q.partNumber === 7 ? 72 : 20;
-    answers.set(q.id, { questionId: q.id, selectedOption: sel, isCorrect, timeSpentSec, isFlagged: idx % 11 === 0 });
-    if (!isCorrect) {
-      const trap = q.trapTags[0] || q.skillTag || "GENERAL";
-      s.mistakes.push({
-        id: ++s.seq,
-        userId: demo.id,
-        questionId: q.id,
-        chosenOption: sel,
-        trapType: TRAP_NAMES_VI[trap] ? trap : "GENERAL",
-        masteryLevel: 0,
-        nextReviewAt: new Date(Date.now() - 3600_000).toISOString(),
-      });
-    }
-  });
-  s.attempts.push({
-    id: ++s.seq,
-    userId: demo.id,
-    examId: e1.id,
-    mode: "EXAM",
-    status: "SUBMITTED",
-    selectedParts: [1, 2, 3, 4, 5, 6, 7],
-    startedAt: new Date(Date.now() - 2 * 86400_000 - 2700_000).toISOString(),
-    expiresAt: null,
-    submittedAt: new Date(Date.now() - 2 * 86400_000).toISOString(),
-    listenScore: calcListening(lc, lt),
-    readScore: calcReading(rc, rt),
-    answers,
-  });
-
-  const seedCards: [string, string, string, string][] = [
-    ["invoice", "/ˈɪnvɔɪs/", "hóa đơn", "Please send the invoice to the finance department by Friday."],
-    ["shipment", "/ˈʃɪpmənt/", "lô hàng", "The shipment will arrive at the warehouse on Monday."],
-    ["reimburse", "/ˌriːɪmˈbɜːrs/", "hoàn tiền, hoàn trả", "The company will reimburse all travel expenses."],
-    ["postpone", "/pəʊstˈpəʊn/", "hoãn lại", "The board decided to postpone the meeting until next week."],
-    ["candidate", "/ˈkændɪdət/", "ứng viên", "Each candidate must submit a résumé before the interview."],
-  ];
-  for (const [word, phonetic, meaning, contextSentence] of seedCards) {
-    s.flashcards.push({
+  // Optional admin bootstrap via environment variables
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (adminEmail && adminPassword) {
+    s.users.push({
       id: ++s.seq,
-      userId: demo.id,
-      word,
-      phonetic,
-      meaning,
-      contextSentence,
-      audioClipUrl: "",
-      repetitions: 0,
-      intervalDays: 0,
-      easeFactor: 2.5,
-      dueAt: new Date(Date.now() - 7200_000).toISOString(),
+      email: adminEmail,
+      passwordHash: hashSecret(adminPassword),
+      fullName: "Quản trị viên",
+      role: "ADMIN",
+      tier: "PRO",
+      authProvider: "LOCAL",
+      phoneNumber: null,
+      phoneVerified: false,
+      targetScore: 900,
+      examDate: null,
+      streakDays: 0,
+      lastStudyDate: null,
+      lastSprintDate: null,
+      hasCompletedPlacement: true,
     });
   }
 
+  importExamIntoStore(s, exam01 as unknown as RawExamJson);
+  importExamIntoStore(s, exam02 as unknown as RawExamJson);
   return s;
 }
 
