@@ -2,10 +2,10 @@
 import Link from "next/link";
 import {
   Brain, Gauge, Target, ArrowRight, Sparkles, CheckCircle2,
-  Layers, SplitSquareHorizontal, ShieldCheck, BookOpen, MessageSquareText,
+  Layers, SplitSquareHorizontal, BookOpen, MessageSquareText,
 } from "lucide-react";
-import { useAuthStore } from "@/stores/authStore";
-import { BrandLogo } from "@/components/BrandLogo";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
 
 const PILLARS = [
   {
@@ -39,34 +39,14 @@ const PILLARS = [
 ];
 
 export default function Landing() {
-  const token = useAuthStore((s) => s.accessToken);
-
   return (
-    <div className="min-h-screen bg-[var(--color-canvas)] text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="inline-flex items-center rounded-xl py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-            <BrandLogo variant="full" theme="light" size="md" />
-          </Link>
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <Link href="/vocabulary" className="btn-ghost text-slate-700">600 Từ vựng</Link>
-            <Link href="/quick-test" className="btn-ghost text-brand-700">Test nhanh</Link>
-            {token ? (
-              <Link href="/dashboard" className="btn-primary">Vào Dashboard</Link>
-            ) : (
-              <>
-                <Link href="/login" className="btn-ghost">Đăng nhập</Link>
-                <Link href="/register" className="btn-primary">Bắt đầu miễn phí</Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+    <div className="flex min-h-screen flex-col bg-[var(--color-canvas)] text-slate-900">
+      <SiteHeader />
 
-      <main>
+      <main id="main-content" className="flex-1">
         {/* Hero Section */}
         <section className="relative overflow-hidden border-b border-brand-100/80 bg-gradient-to-b from-brand-50/90 via-white to-[var(--color-canvas)]">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
             <div className="space-y-6 lg:col-span-7">
               <span className="badge border border-brand-200 bg-white text-brand-700 shadow-xs">
                 <Sparkles className="h-3.5 w-3.5 text-accent-600" aria-hidden="true" />
@@ -146,7 +126,7 @@ export default function Landing() {
         </section>
 
         {/* Bento Feature Pillars */}
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mb-10 max-w-2xl space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600">Công cụ luyện thi cốt lõi</span>
             <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
@@ -173,7 +153,7 @@ export default function Landing() {
         </section>
 
         {/* Bottom CTA */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-gradient-to-r from-brand-800 via-brand-700 to-brand-600 p-8 text-center text-white shadow-lg sm:flex-row sm:p-10 sm:text-left">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-200">
@@ -196,16 +176,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <BrandLogo variant="full" theme="light" size="sm" />
-            <span className="text-slate-400">·</span>
-            <span className="font-medium text-slate-600">Nền tảng luyện thi TOEIC Weakness-First</span>
-          </div>
-          <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-brand-600" aria-hidden="true" /> Kho đề gốc &amp; bảo mật phiên đăng nhập</span>
-        </div>
-      </footer>
+      <SiteFooter variant="full" />
     </div>
   );
 }

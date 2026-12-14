@@ -81,6 +81,7 @@ export function BrandLogo({
       <BrandMark theme={theme} size={size} />
       {variant === "full" && (
         <span
+          translate="no"
           className={cn(
             "font-extrabold tracking-tight leading-none",
             TEXT_SIZES[size],
