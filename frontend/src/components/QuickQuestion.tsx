@@ -1,11 +1,11 @@
 "use client";
 import { AudioPlayer, type VoiceLine } from "@/components/AudioPlayer";
-import { mediaUrl } from "@/lib/api";
+import { ExamMediaImage } from "@/components/ExamMediaImage";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { cn, LETTERS } from "@/lib/utils";
 
-export function QuickQuestion({ content, options, passageHtml, imageUrl, audioUrl, transcript, partNumber, selected, onSelect, correct, disabled }: {
-  content: string; options: string[]; passageHtml?: string | null; imageUrl?: string | null; audioUrl?: string | null;
+export function QuickQuestion({ content, options, passageHtml, imageUrl, imageUrls, audioUrl, transcript, partNumber, selected, onSelect, correct, disabled }: {
+  content: string; options: string[]; passageHtml?: string | null; imageUrl?: string | null; imageUrls?: string[] | null; audioUrl?: string | null;
   transcript?: VoiceLine[] | null; partNumber?: number; selected: string | null; onSelect: (l: string) => void;
   correct?: string | null; disabled?: boolean;
 }) {
@@ -13,9 +13,8 @@ export function QuickQuestion({ content, options, passageHtml, imageUrl, audioUr
     <div className="space-y-4">
       {partNumber && <span className="badge bg-brand-100 text-brand-700">Part {partNumber}</span>}
       {(audioUrl || (transcript && transcript.length > 0)) && <AudioPlayer src={audioUrl} transcript={transcript} hotkey />}
-      {imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={mediaUrl(imageUrl) ?? ""} alt="Hình" className="mx-auto max-h-72 rounded-xl border" />
+      {(imageUrl || (imageUrls && imageUrls.length > 0)) && (
+        <ExamMediaImage imageUrl={imageUrl} imageUrls={imageUrls} partNumber={partNumber} compact />
       )}
       {passageHtml && <div className="passage rounded-xl bg-slate-50 p-3 text-sm" dangerouslySetInnerHTML={{ __html: sanitizeHtml(passageHtml) }} />}
       {content && <p className="font-medium text-slate-900">{content}</p>}

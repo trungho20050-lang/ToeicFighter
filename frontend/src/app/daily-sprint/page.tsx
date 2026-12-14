@@ -155,6 +155,7 @@ export default function DailySprintPage() {
             options={sp.mistakes[idx].question.options}
             passageHtml={sp.mistakes[idx].question.passageHtml}
             imageUrl={sp.mistakes[idx].question.imageUrl}
+            imageUrls={sp.mistakes[idx].question.imageUrls}
             audioUrl={sp.mistakes[idx].question.audioUrl}
             partNumber={sp.mistakes[idx].partNumber}
             selected={picked}
@@ -189,6 +190,7 @@ export default function DailySprintPage() {
             options={sp.drills[idx].options}
             passageHtml={sp.drills[idx].passageHtml}
             imageUrl={sp.drills[idx].imageUrl}
+            imageUrls={sp.drills[idx].imageUrls}
             audioUrl={sp.drills[idx].audioUrl}
             partNumber={sp.drills[idx].partNumber}
             selected={picked}

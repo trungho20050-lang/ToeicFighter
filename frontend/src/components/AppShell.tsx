@@ -3,8 +3,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, LogOut, Menu, X, Activity, Flame, Gauge,
+  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, LogOut, Menu, X, Flame, Gauge, BookOpen,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
+import { ToeicChatWidget } from "@/components/ToeicChatWidget";
 import { useAuthStore } from "@/stores/authStore";
 import { logoutSession } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -13,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/quick-test", label: "Test nhanh", icon: Gauge },
+  { href: "/vocabulary", label: "600 Từ vựng", icon: BookOpen },
   { href: "/exams", label: "Kho đề thi", icon: Library },
   { href: "/placement", label: "Placement 15p", icon: Compass },
   { href: "/daily-sprint", label: "Daily Sprint", icon: Zap },
@@ -21,7 +24,7 @@ const NAV = [
   { href: "/analytics", label: "Phân tích & Pace", icon: LineChart },
 ];
 const PUBLIC = ["/", "/login", "/register", "/auth/callback", "/auth/verify-email"];
-const PUBLIC_OR_AUTH = ["/quick-test"];
+const PUBLIC_OR_AUTH = ["/quick-test", "/vocabulary"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -42,7 +45,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [hydrated, accessToken, pathname, router]);
   useEffect(() => { void useAuthStore.persist.rehydrate(); }, []);
 
-  if (isPublic) return <>{children}</>;
+  if (isPublic) return (
+    <>
+      {children}
+      <ToeicChatWidget />
+    </>
+  );
   if (!hydrated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas)] text-sm font-medium text-slate-500">
@@ -55,16 +63,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen bg-[var(--color-canvas)]">
         <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
-            <Link href="/" className="flex items-center gap-2.5 text-lg font-extrabold text-slate-900">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
-                <Activity className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span>Toeic<span className="text-brand-600">Pulse</span></span>
+            <Link href="/" className="inline-flex items-center">
+              <BrandLogo variant="full" theme="light" size="md" />
             </Link>
-            <Link href="/login" className="btn-secondary text-xs">Đăng nhập</Link>
+            <div className="flex items-center gap-2">
+              <Link href="/vocabulary" className="btn-ghost text-xs">600 Từ vựng</Link>
+              <Link href="/quick-test" className="btn-ghost text-xs text-brand-700">Test nhanh</Link>
+              <Link href="/login" className="btn-secondary text-xs">Đăng nhập</Link>
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">{children}</main>
+        <ToeicChatWidget />
       </div>
     );
   }
@@ -112,12 +122,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white px-4 py-5 lg:flex">
         <Link
           href="/dashboard"
-          className="mb-7 flex items-center gap-2.5 rounded-xl px-2 py-1 text-lg font-extrabold tracking-tight text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="mb-7 inline-flex items-center rounded-xl px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
-            <Activity className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span>Toeic<span className="text-brand-600">Pulse</span></span>
+          <BrandLogo variant="full" theme="light" size="md" />
         </Link>
 
         {links}
@@ -148,11 +155,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-          <Link href="/dashboard" className="flex items-center gap-2 font-extrabold text-slate-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
-              <Activity className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span>Toeic<span className="text-brand-600">Pulse</span></span>
+          <Link href="/dashboard" className="inline-flex items-center">
+            <BrandLogo variant="full" theme="light" size="sm" />
           </Link>
           <button
             onClick={() => setOpen(!open)}
@@ -173,6 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
+      <ToeicChatWidget />
     </div>
   );
 }

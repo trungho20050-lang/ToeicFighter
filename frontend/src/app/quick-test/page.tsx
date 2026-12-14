@@ -351,6 +351,7 @@ export default function QuickTestPage() {
             options={q.options}
             passageHtml={q.passageHtml}
             imageUrl={q.imageUrl}
+            imageUrls={q.imageUrls}
             audioUrl={q.audioUrl}
             transcript={q.transcriptForVoice}
             partNumber={q.partNumber}

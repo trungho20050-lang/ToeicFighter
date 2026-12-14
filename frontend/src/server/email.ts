@@ -43,8 +43,18 @@ export function buildVerificationEmailHtml(params: {
           <!-- Header -->
           <tr>
             <td align="center" style="background:linear-gradient(135deg,#134e4a 0%,#0f766e 55%,#0d9488 100%);padding:30px 28px 26px;">
-              <div style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.16);color:#ccfbf1;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
-                ToeicPulse · Xác thực Google
+              <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 12px;">
+                <tr>
+                  <td align="center" valign="middle" style="width:34px;height:34px;border-radius:10px;background:#ffffff;color:#0d9488;font-size:15px;font-weight:900;border:2px solid #ea580c;">
+                    TP
+                  </td>
+                  <td style="padding-left:10px;font-size:20px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">
+                    Toeic<span style="color:#5eead4;">Pulse</span>
+                  </td>
+                </tr>
+              </table>
+              <div style="display:inline-block;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,0.16);color:#ccfbf1;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
+                Xác thực đăng nhập Google
               </div>
               <h1 style="margin:14px 0 6px;font-size:24px;line-height:1.25;font-weight:800;color:#ffffff;">
                 Mã xác nhận đăng nhập của bạn

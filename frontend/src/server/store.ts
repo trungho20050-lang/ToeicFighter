@@ -71,6 +71,7 @@ export interface StoredGroup {
   key: string;
   passageHtml: string | null;
   imageUrl: string | null;
+  imageUrls: string[];
   audioUrl: string | null;
   accent: string | null;
   transcript: TranscriptLine[];
@@ -161,6 +162,7 @@ export interface RawExamJson {
       key: string;
       passageHtml?: string | null;
       imageFile?: string | null;
+      imageFiles?: string[] | null;
       audioFile?: string | null;
       accent?: string | null;
       transcript?: TranscriptLine[] | null;
@@ -228,13 +230,29 @@ export function importExamIntoStore(s: StoreState, raw: RawExamJson): StoredExam
   for (const p of [...raw.parts].sort((a, b) => a.partNumber - b.partNumber)) {
     const groups: StoredGroup[] = [];
     for (const g of p.groups) {
+      const toSafeMediaPath = (rawPath: string | null | undefined): string | null => {
+        if (!rawPath || typeof rawPath !== "string") return null;
+        const trimmed = rawPath.trim();
+        if (!trimmed || trimmed.includes("..")) return null;
+        if (trimmed.startsWith("/media/")) return trimmed;
+        return `/media/${trimmed.replace(/^\/+/, "")}`;
+      };
+      const extraImages = Array.isArray(g.imageFiles)
+        ? g.imageFiles.map((x) => toSafeMediaPath(x)).filter((x): x is string => Boolean(x))
+        : [];
+      const primaryImage = toSafeMediaPath(g.imageFile) ?? extraImages[0] ?? null;
+      const mergedImages = primaryImage
+        ? [primaryImage, ...extraImages.filter((u) => u !== primaryImage)]
+        : extraImages;
+
       const groupId = ++s.seq;
       const group: StoredGroup = {
         id: groupId,
         partNumber: p.partNumber,
         key: g.key,
         passageHtml: g.passageHtml ?? null,
-        imageUrl: g.imageFile ? `/media/${g.imageFile.replace(/^\/+/, "")}` : null,
+        imageUrl: primaryImage,
+        imageUrls: mergedImages,
         audioUrl: null, // Web Speech API fallback plays transcript seamlessly on Vercel
         accent: g.accent ?? null,
         transcript: g.transcript ?? [],

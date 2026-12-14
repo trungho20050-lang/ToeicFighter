@@ -37,6 +37,7 @@ function buildAttemptPayload(s: StoreState, a: StoredAttempt) {
           id: g.id,
           passageHtml: g.passageHtml,
           imageUrl: g.imageUrl,
+          imageUrls: g.imageUrls,
           audioUrl: g.audioUrl,
           accent: g.accent,
           questions: g.questions.map((q) => ({
@@ -111,6 +112,7 @@ function buildReviewPayload(s: StoreState, a: StoredAttempt) {
         id: g.id,
         passageHtml: g.passageHtml,
         imageUrl: g.imageUrl,
+        imageUrls: g.imageUrls,
         audioUrl: g.audioUrl,
         accent: g.accent,
         transcript: g.transcript,
@@ -200,6 +202,7 @@ function buildMistakeItems(s: StoreState, logs: StoredMistake[]) {
           options: ref.question.options,
           passageHtml: ref.group.passageHtml,
           imageUrl: ref.group.imageUrl,
+          imageUrls: ref.group.imageUrls,
           audioUrl: ref.group.audioUrl,
         },
         chosenOption: m.chosenOption,
@@ -218,6 +221,7 @@ function toPlacementQuestion(s: StoreState, q: StoredQuestion) {
     options: q.options,
     passageHtml: ref.group.passageHtml,
     imageUrl: ref.group.imageUrl,
+    imageUrls: ref.group.imageUrls,
     audioUrl: ref.group.audioUrl,
     transcriptForVoice: q.partNumber <= 4 ? ref.group.transcript.map((t) => ({ speaker: t.speaker, text: t.text })) : null,
   };
@@ -671,6 +675,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
         options: x.question.options,
         passageHtml: x.group.passageHtml,
         imageUrl: x.group.imageUrl,
+        imageUrls: x.group.imageUrls,
         audioUrl: x.group.audioUrl,
       }));
     return json({

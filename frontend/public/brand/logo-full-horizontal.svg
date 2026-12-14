@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" fill="none" role="img" aria-label="ToeicPulse Logo">
+  <rect x="2" y="8" width="48" height="48" rx="13" fill="#0D9488"/>
+  <path d="M12 42V23C12 21.895 12.895 21 14 21H22.5C24.433 21 26 22.567 26 24.5V42" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 42V23C40 21.895 39.105 21 38 21H29.5C27.567 21 26 22.567 26 24.5V42" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 33H17.5L21.5 25L26.5 37L30.5 29L33 33H43" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="40" cy="16" r="4" fill="#EA580C"/>
+  <text x="64" y="40" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="26" font-weight="800" letter-spacing="-0.5">
+    <tspan fill="#0F172A">Toeic</tspan><tspan fill="#0D9488">Pulse</tspan>
+  </text>
+</svg>

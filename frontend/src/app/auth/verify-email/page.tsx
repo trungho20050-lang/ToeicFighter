@@ -2,7 +2,8 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Activity, KeyRound, Loader2, MailCheck, RotateCw, ArrowLeft } from "lucide-react";
+import { KeyRound, Loader2, MailCheck, RotateCw, ArrowLeft } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { api } from "@/lib/api";
 import { ErrorBox, Spinner } from "@/components/ui";
 import { errMsg } from "@/lib/utils";
@@ -76,11 +77,8 @@ function VerifyEmailInner() {
   return (
     <div className="card w-full max-w-md space-y-6 p-7 sm:p-8">
       <div className="text-center">
-        <Link href="/" className="mb-5 inline-flex items-center gap-2 text-lg font-extrabold text-slate-900">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
-            <Activity className="h-5 w-5" aria-hidden="true" />
-          </span>
-          Toeic<span className="text-brand-600">Pulse</span>
+        <Link href="/" className="mb-5 inline-flex items-center justify-center">
+          <BrandLogo variant="full" theme="light" size="md" />
         </Link>
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
           <MailCheck className="h-6 w-6" aria-hidden="true" />

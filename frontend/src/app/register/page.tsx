@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Activity, Loader2, Target, Sparkles } from "lucide-react";
+import { Loader2, Target, Sparkles } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { API_BASE, loginWith } from "@/lib/api";
 import { errMsg } from "@/lib/utils";
 import { ErrorBox } from "@/components/ui";
@@ -48,11 +49,8 @@ export default function RegisterPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-12">
       <div className="hidden flex-col justify-between bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 p-10 text-white lg:col-span-5 lg:flex">
-        <Link href="/" className="flex items-center gap-2.5 text-xl font-extrabold">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-brand-200">
-            <Activity className="h-5 w-5" aria-hidden="true" />
-          </span>
-          ToeicPulse
+        <Link href="/" className="inline-flex items-center">
+          <BrandLogo variant="full" theme="dark" size="md" />
         </Link>
         <div className="space-y-4">
           <span className="badge bg-white/15 text-brand-100">
@@ -72,11 +70,8 @@ export default function RegisterPage() {
 
       <div className="flex items-center justify-center bg-[var(--color-canvas)] p-6 lg:col-span-7">
         <div className="card w-full max-w-md p-7 sm:p-8">
-          <Link href="/" className="mb-6 flex items-center justify-center gap-2 text-xl font-extrabold text-slate-900 lg:hidden">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
-              <Activity className="h-4 w-4" aria-hidden="true" />
-            </span>
-            Toeic<span className="text-brand-600">Pulse</span>
+          <Link href="/" className="mb-6 flex items-center justify-center lg:hidden">
+            <BrandLogo variant="full" theme="light" size="sm" />
           </Link>
 
           <div className="mb-6 space-y-1">

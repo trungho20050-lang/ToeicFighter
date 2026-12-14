@@ -27,7 +27,7 @@ export interface Question {
   id: Id; orderNo: number; partNumber: number; content: string; options: string[];
 }
 export interface Group {
-  id: Id; passageHtml: string | null; imageUrl: string | null; audioUrl: string | null;
+  id: Id; passageHtml: string | null; imageUrl: string | null; imageUrls?: string[] | null; audioUrl: string | null;
   accent: string | null; questions: Question[];
 }
 export interface Part { partNumber: number; instruction: string; groups: Group[] }
@@ -63,7 +63,7 @@ export interface AttemptHistoryItem {
 }
 export interface PlacementQuestion {
   id: Id; partNumber: number; content: string; options: string[]; passageHtml: string | null;
-  imageUrl: string | null; audioUrl: string | null;
+  imageUrl: string | null; imageUrls?: string[] | null; audioUrl: string | null;
   transcriptForVoice?: { speaker: string; text: string }[] | null;
 }
 export interface PlacementStart { attemptId: Id; total: number; answered: number; question: PlacementQuestion }
@@ -94,7 +94,7 @@ export interface ExplainResult {
 export interface MistakeItem {
   id: Id; questionId: Id; partNumber: number; trapType: string; trapNameVi: string;
   masteryLevel: number; nextReviewAt: string | null; isDue: boolean;
-  question: { content: string; options: string[]; passageHtml: string | null; imageUrl: string | null; audioUrl: string | null };
+  question: { content: string; options: string[]; passageHtml: string | null; imageUrl: string | null; imageUrls?: string[] | null; audioUrl: string | null };
   chosenOption: string | null; aiExplanation: AiExplanation | null;
 }
 export interface Flashcard {
@@ -105,7 +105,7 @@ export interface FlashStats { total: number; due: number; limit: number | null }
 export interface Lookup { word: string; phonetic: string | null; meaningVi: string; partOfSpeech: string | null; exampleNoteVi: string | null }
 export interface Drill {
   questionId: Id; partNumber: number; content: string; options: string[];
-  passageHtml: string | null; imageUrl: string | null; audioUrl: string | null;
+  passageHtml: string | null; imageUrl: string | null; imageUrls?: string[] | null; audioUrl: string | null;
 }
 export interface DailySprint {
   date: string; completedToday: boolean; estimatedMinutes: number; flashcards: Flashcard[];

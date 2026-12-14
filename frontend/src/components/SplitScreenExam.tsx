@@ -4,8 +4,10 @@ import {
   ChevronLeft, ChevronRight, Flag, Send, Strikethrough, Wifi, WifiOff, AlertTriangle, Clock, Grid3x3, Loader2, CheckCircle2,
 } from "lucide-react";
 import { useExamStore } from "@/stores/examStore";
-import { api, mediaUrl } from "@/lib/api";
+import { api } from "@/lib/api";
 import { AudioPlayer } from "@/components/AudioPlayer";
+import { BrandLogo } from "@/components/BrandLogo";
+import { ExamMediaImage } from "@/components/ExamMediaImage";
 import { HighlightablePassage } from "@/components/HighlightablePassage";
 import { Modal } from "@/components/ui";
 import { cn, fmtTime, LETTERS, GROUPED_PARTS } from "@/lib/utils";
@@ -128,9 +130,13 @@ export function SplitScreenExam({ attempt, onSubmit, submitting }: {
       {g.audioUrl && (
         <AudioPlayer key={g.id} src={g.audioUrl} accent={g.accent} lockSpeed={isExam} hotkey />
       )}
-      {g.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={mediaUrl(g.imageUrl) ?? ""} alt="Hình minh họa" className="mx-auto max-h-[420px] w-full rounded-xl border border-slate-200 bg-white object-contain" />
+      {(g.imageUrl || (g.imageUrls && g.imageUrls.length > 0)) && (
+        <ExamMediaImage
+          imageUrl={g.imageUrl}
+          imageUrls={g.imageUrls}
+          partNumber={part}
+          alt={`Hình minh họa Part ${part}`}
+        />
       )}
       {g.passageHtml && (
         <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -138,7 +144,7 @@ export function SplitScreenExam({ attempt, onSubmit, submitting }: {
           <HighlightablePassage key={g.id} html={g.passageHtml} initialHtml={hl.current[g.id]} onChange={(h) => { hl.current[g.id] = h; }} />
         </div>
       )}
-      {!g.audioUrl && !g.imageUrl && !g.passageHtml && <div className="text-sm text-slate-400">—</div>}
+      {!g.audioUrl && !g.imageUrl && !(g.imageUrls && g.imageUrls.length > 0) && !g.passageHtml && <div className="text-sm text-slate-400">—</div>}
     </div>
   );
 
@@ -219,9 +225,12 @@ export function SplitScreenExam({ attempt, onSubmit, submitting }: {
   return (
     <div className="flex h-screen flex-col bg-slate-100">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5">
-        <div className="min-w-0">
-          <div className="truncate text-sm font-bold text-slate-900">{attempt.examTitle}</div>
-          <div className="text-xs text-slate-500">{isExam ? "Chế độ Thi thử" : "Chế độ Luyện tập"} · Part {part}: {partInfo?.instruction ? "" : ""}Câu {cur.q.orderNo}/{flat.length}</div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <BrandLogo variant="icon" theme="light" size="sm" />
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold text-slate-900">{attempt.examTitle}</div>
+            <div className="text-xs text-slate-500">{isExam ? "Chế độ Thi thử" : "Chế độ Luyện tập"} · Part {part}: {partInfo?.instruction ? "" : ""}Câu {cur.q.orderNo}/{flat.length}</div>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <span className={cn("badge", online ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700")}>

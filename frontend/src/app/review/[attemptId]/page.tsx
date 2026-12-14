@@ -2,11 +2,13 @@
 import { useParams, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, XCircle, Languages } from "lucide-react";
-import { api, mediaUrl } from "@/lib/api";
+import { CheckCircle2, XCircle, Languages, Flag, MessageSquareText } from "lucide-react";
+import { api } from "@/lib/api";
+import { useChatStore } from "@/stores/chatStore";
 import { ErrorBox, PageHeader, Spinner, Stat } from "@/components/ui";
 import { PaceTrackerChart, Radar7PartsChart } from "@/components/Charts";
 import { AudioPlayer } from "@/components/AudioPlayer";
+import { ExamMediaImage } from "@/components/ExamMediaImage";
 import { HighlightToFlashcard } from "@/components/HighlightToFlashcard";
 import { AiTrapExplanationCard } from "@/components/AiTrapExplanationCard";
 import { cn, LETTERS } from "@/lib/utils";
@@ -15,10 +17,11 @@ import { PART_LABELS, type Pace, type ReviewGroup, type ReviewPayload } from "@/
 const BENCH: Record<number, number> = { 1: 15, 2: 10, 3: 25, 4: 25, 5: 30, 6: 40, 7: 65 };
 type Tab = "overview" | "pace" | "detail";
 
-function GroupReview({ g, onlyWrong }: { g: ReviewGroup; onlyWrong: boolean }) {
+function GroupReview({ g, partNumber, onlyWrong }: { g: ReviewGroup; partNumber: number; onlyWrong: boolean }) {
   const seek = useRef<((ms: number) => void) | null>(null);
   const [line, setLine] = useState<number | null>(null);
   const [showTr, setShowTr] = useState<Record<string, boolean>>({});
+  const openWithPrompt = useChatStore((s) => s.openWithPrompt);
   const qs = onlyWrong ? g.questions.filter((q) => !q.isCorrect) : g.questions;
   if (qs.length === 0) return null;
   const hasAudio = !!g.audioUrl || (g.transcript?.length ?? 0) > 0;
@@ -27,9 +30,8 @@ function GroupReview({ g, onlyWrong }: { g: ReviewGroup; onlyWrong: boolean }) {
       {hasAudio && g.audioUrl !== undefined && (
         <AudioPlayer src={g.audioUrl} transcript={g.transcript} accent={g.accent} onLine={setLine} seekRef={seek} />
       )}
-      {g.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={mediaUrl(g.imageUrl) ?? ""} alt="Hình" className="mx-auto max-h-80 rounded-xl border" />
+      {(g.imageUrl || (g.imageUrls && g.imageUrls.length > 0)) && (
+        <ExamMediaImage imageUrl={g.imageUrl} imageUrls={g.imageUrls} partNumber={partNumber} compact />
       )}
       <HighlightToFlashcard className="space-y-4">
         {g.transcript && g.transcript.length > 0 && (
@@ -51,7 +53,14 @@ function GroupReview({ g, onlyWrong }: { g: ReviewGroup; onlyWrong: boolean }) {
             {q.isCorrect ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />}
             <div className="flex-1">
               <div className="font-medium text-slate-900">Câu {q.orderNo}. {q.content}</div>
-              <div className="text-xs text-slate-400">{q.timeSpentSec}s{q.skillTag ? ` · ${q.skillTag}` : ""}{q.isFlagged ? " · 🚩" : ""}</div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+                <span>{q.timeSpentSec}s{q.skillTag ? ` · ${q.skillTag}` : ""}</span>
+                {q.isFlagged && (
+                  <span className="inline-flex items-center gap-0.5 text-amber-600" title="Đã đánh dấu">
+                    <Flag className="h-3 w-3 fill-amber-400" aria-hidden="true" /> Đánh dấu
+                  </span>
+                )}
+              </div>
             </div>
           </div>
           <div className="space-y-1.5">
@@ -71,13 +80,36 @@ function GroupReview({ g, onlyWrong }: { g: ReviewGroup; onlyWrong: boolean }) {
             {!q.selectedOption && <div className="text-xs italic text-slate-400">Bạn chưa trả lời câu này.</div>}
           </div>
           {q.explanationBase && <div className="mt-3 rounded-lg bg-brand-50 p-3 text-sm text-slate-700"><b>Giải thích:</b> {q.explanationBase}</div>}
-          {q.translationVi && (
-            <div className="mt-2">
-              <button className="flex items-center gap-1 text-xs font-medium text-brand-600" onClick={() => setShowTr({ ...showTr, [q.id]: !showTr[q.id] })}>
-                <Languages className="h-3.5 w-3.5" /> {showTr[q.id] ? "Ẩn" : "Xem"} bản dịch
+          <div className="mt-2.5 flex flex-wrap items-center gap-3">
+            {q.translationVi && (
+              <button type="button" className="flex cursor-pointer items-center gap-1 text-xs font-medium text-brand-600 hover:underline" onClick={() => setShowTr({ ...showTr, [q.id]: !showTr[q.id] })}>
+                <Languages className="h-3.5 w-3.5" aria-hidden="true" /> {showTr[q.id] ? "Ẩn" : "Xem"} bản dịch
               </button>
-              {showTr[q.id] && <p className="mt-1 rounded-lg bg-slate-50 p-2 text-sm text-slate-600">{q.translationVi}</p>}
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                openWithPrompt(
+                  `Giải thích chi tiết câu ${q.orderNo} (Part ${q.partNumber}) giúp mình: vì sao chọn (${q.correctOption}) và cách tránh bẫy?`,
+                  {
+                    questionId: q.id,
+                    partNumber: q.partNumber,
+                    questionContent: q.content,
+                    options: q.options,
+                    correctOption: q.correctOption,
+                    chosenOption: q.selectedOption,
+                    passageSnippet: g.passageHtml ? g.passageHtml.replace(/<[^>]+>/g, " ").trim().slice(0, 400) : null,
+                  },
+                  true,
+                )
+              }
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+            >
+              <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" /> Hỏi AI về câu này
+            </button>
+          </div>
+          {q.translationVi && showTr[q.id] && (
+            <p className="mt-1.5 rounded-lg bg-slate-50 p-2 text-sm text-slate-600">{q.translationVi}</p>
           )}
           {!q.isCorrect && (
             <div className="mt-3">
@@ -173,7 +205,7 @@ export default function ReviewPage() {
           {r.parts.map((p) => (
             <section key={p.partNumber}>
               <h2 className="mb-3 text-lg font-bold text-slate-900">Part {p.partNumber} – {PART_LABELS[p.partNumber]}</h2>
-              <div className="space-y-4">{p.groups.map((g) => <GroupReview key={g.id} g={g} onlyWrong={onlyWrong} />)}</div>
+              <div className="space-y-4">{p.groups.map((g) => <GroupReview key={g.id} g={g} partNumber={p.partNumber} onlyWrong={onlyWrong} />)}</div>
             </section>
           ))}
         </div>

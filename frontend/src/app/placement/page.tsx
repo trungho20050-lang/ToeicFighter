@@ -73,7 +73,7 @@ export default function PlacementPage() {
             <div className="mb-1 flex justify-between text-sm text-slate-500"><span>Câu {Math.min(answered + 1, total)}/{total}</span><span>{Math.round((answered / total) * 100)}%</span></div>
             <div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-gradient-to-r from-brand-500 to-teal-400 transition-all" style={{ width: `${(answered / total) * 100}%` }} /></div>
           </div>
-          <QuickQuestion key={String(q.id)} content={q.content} options={q.options} passageHtml={q.passageHtml} imageUrl={q.imageUrl}
+          <QuickQuestion key={String(q.id)} content={q.content} options={q.options} passageHtml={q.passageHtml} imageUrl={q.imageUrl} imageUrls={q.imageUrls}
             audioUrl={q.audioUrl} transcript={q.transcriptForVoice} partNumber={q.partNumber} selected={sel} onSelect={setSel} />
           <div className="mt-5 flex justify-end">
             <button className="btn-primary" disabled={!sel || busy} onClick={submit}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} {answered + 1 >= total ? "Hoàn thành" : "Câu tiếp"}</button>

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Trash2, Upload, ShieldAlert, CheckCircle2 } from "lucide-react";
+import { Download, Trash2, Upload, ShieldAlert, CheckCircle2, ImagePlus } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
 import { ErrorBox, PageHeader, Spinner } from "@/components/ui";
@@ -21,6 +21,7 @@ const SAMPLE_TEMPLATE = {
           key: "p5-g1",
           passageHtml: null,
           imageFile: null,
+          imageFiles: [],
           audioFile: null,
           accent: null,
           transcript: [],
@@ -140,6 +141,18 @@ export default function AdminExamsPage() {
             <Upload className="h-3.5 w-3.5" /> Chọn tệp .json
             <input type="file" accept=".json,application/json" onChange={handleFile} className="hidden" />
           </label>
+        </div>
+        <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-3.5 text-xs leading-relaxed text-brand-950">
+          <div className="mb-1 flex items-center gap-1.5 font-bold text-brand-800">
+            <ImagePlus className="h-4 w-4" aria-hidden="true" /> Quy chuẩn hình ảnh thật cho Reading (Part 6–7)
+          </div>
+          <p>
+            Phần Reading chỉ dùng <strong>ảnh thật</strong> (`.jpg`, `.png`, `.webp`) bạn tự thêm vào thư mục{" "}
+            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px]">frontend/public/media/images/reading/</code>{" "}
+            — hệ thống không tự sinh ảnh SVG giả lập. Gắn qua trường{" "}
+            <code className="rounded bg-white px-1 font-mono text-[11px]">imageFile</code> (1 ảnh) hoặc{" "}
+            <code className="rounded bg-white px-1 font-mono text-[11px]">imageFiles: [...]</code> (đoạn văn nhiều ảnh).
+          </p>
         </div>
         <textarea
           rows={8}

@@ -145,6 +145,7 @@ export default function MistakesPage() {
                     options={m.question.options}
                     passageHtml={m.question.passageHtml}
                     imageUrl={m.question.imageUrl}
+                    imageUrls={m.question.imageUrls}
                     audioUrl={m.question.audioUrl}
                     partNumber={m.partNumber}
                     selected={sel}

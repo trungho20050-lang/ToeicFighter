@@ -1,3 +1,4 @@
+import { findVocabByWord, getTopicById } from "@/data/toeic600";
 import type { AiExplanation, Lookup, PlacementResult, RadarPoint, Weakness } from "@/types/toeic";
 
 export const PART_LABELS_VI: Record<number, string> = {
@@ -226,6 +227,17 @@ const MINI_DICT: Record<string, [string, string, string, string]> = {
 };
 
 export function lookupVocab(word: string): Lookup {
+  const hit600 = findVocabByWord(word);
+  if (hit600) {
+    const topic = getTopicById(hit600.topicId);
+    return {
+      word: hit600.word,
+      phonetic: hit600.phonetic,
+      meaningVi: hit600.meaningVi,
+      partOfSpeech: hit600.pos,
+      exampleNoteVi: `${topic ? `[${topic.nameVi}] ` : ""}${hit600.examTip}`,
+    };
+  }
   const clean = word.trim().toLowerCase().replace(/[^a-z-]/g, "");
   const hit = MINI_DICT[clean];
   if (hit) {
