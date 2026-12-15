@@ -231,7 +231,7 @@ export async function dbLoadSnapshot(): Promise<DbSnapshot> {
     pool.query("SELECT * FROM tp_attempts ORDER BY id ASC"),
     pool.query("SELECT * FROM tp_mistakes ORDER BY id ASC"),
     pool.query("SELECT * FROM tp_flashcards ORDER BY id ASC"),
-    pool.query("SELECT cache_key, explanation_json FROM tp_ai_cache"),
+    pool.query("SELECT cache_key, explanation_json FROM tp_ai_cache WHERE cache_key NOT LIKE 'chat:%'"),
     pool.query("SELECT * FROM tp_question_reports ORDER BY id ASC"),
   ]);
 
@@ -550,6 +550,47 @@ export async function dbSaveAiCache(key: string, explanation: AiExplanation): Pr
      ON CONFLICT (cache_key) DO UPDATE SET explanation_json = EXCLUDED.explanation_json`,
     [key, JSON.stringify(explanation)],
   );
+}
+
+export interface CachedChatEntry {
+  kind: "chat";
+  reply: string;
+  provider: string;
+}
+
+export async function dbGetChatCache(key: string): Promise<CachedChatEntry | null> {
+  if (!isDatabaseConfigured()) return null;
+  try {
+    const res = await getDbPool().query(
+      "SELECT explanation_json FROM tp_ai_cache WHERE cache_key = $1 LIMIT 1",
+      [key],
+    );
+    const raw = res.rows[0]?.explanation_json as Record<string, unknown> | undefined;
+    if (raw && raw.kind === "chat" && typeof raw.reply === "string" && raw.reply.trim()) {
+      return {
+        kind: "chat",
+        reply: raw.reply,
+        provider: typeof raw.provider === "string" ? raw.provider : "cache",
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function dbSaveChatCache(key: string, reply: string, provider: string): Promise<void> {
+  if (!isDatabaseConfigured()) return;
+  try {
+    await getDbPool().query(
+      `INSERT INTO tp_ai_cache (cache_key, explanation_json)
+       VALUES ($1, $2::jsonb)
+       ON CONFLICT (cache_key) DO UPDATE SET explanation_json = EXCLUDED.explanation_json`,
+      [key, JSON.stringify({ kind: "chat", reply, provider })],
+    );
+  } catch {
+    // Ignore transient cache write errors so chat never fails
+  }
 }
 
 export async function dbSaveReport(report: {

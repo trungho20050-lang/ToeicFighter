@@ -13,6 +13,7 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   inScope?: boolean;
+  streaming?: boolean;
 }
 
 const STARTER_PROMPTS = [
@@ -80,7 +81,8 @@ export function ToeicChatWidget() {
   }, [open, setOpen]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    const isStreaming = messages.some((m) => m.streaming);
+    endRef.current?.scrollIntoView({ behavior: isStreaming ? "auto" : "smooth" });
   }, [messages, loading, open]);
 
   const sendMessage = async (overrideText?: string) => {
@@ -90,15 +92,34 @@ export function ToeicChatWidget() {
     setError("");
     const priorHistory = messages
       .filter((m) => m.id !== "welcome")
-      .slice(-8)
+      .slice(-6)
       .map((m) => ({ role: m.role, content: m.content }));
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", content: text };
     setMessages((prev) => [...prev, userMsg]);
     if (!overrideText) setDraft("");
     setLoading(true);
 
+    const assistantId = `a-${Date.now()}`;
+    const patchAssistant = (updater: (m: ChatMessage) => ChatMessage) => {
+      setMessages((prev) => {
+        const idx = prev.findIndex((m) => m.id === assistantId);
+        if (idx === -1) {
+          return [
+            ...prev,
+            updater({ id: assistantId, role: "assistant", content: "", inScope: true, streaming: true }),
+          ];
+        }
+        const next = [...prev];
+        next[idx] = updater(next[idx]);
+        return next;
+      });
+    };
+
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream, application/json",
+      };
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch("/api/ai/chat", {
         method: "POST",
@@ -107,25 +128,87 @@ export function ToeicChatWidget() {
           message: text,
           history: priorHistory,
           context,
+          stream: true,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        reply?: string;
-        inScope?: boolean;
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(data.error || "Không thể gửi tin nhắn lúc này.");
+
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        const handleFrame = (rawFrame: string) => {
+          const lines = rawFrame.split("\n");
+          let evtName = "message";
+          const dataLines: string[] = [];
+          for (const line of lines) {
+            if (line.startsWith("event:")) evtName = line.slice(6).trim();
+            else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+          }
+          if (!dataLines.length) return;
+          try {
+            const parsed = JSON.parse(dataLines.join("\n")) as {
+              text?: string;
+              inScope?: boolean;
+            };
+            if (evtName === "meta") {
+              patchAssistant((m) => ({ ...m, inScope: parsed.inScope ?? true }));
+            } else if (evtName === "delta" && typeof parsed.text === "string") {
+              patchAssistant((m) => ({
+                ...m,
+                content: m.content + parsed.text,
+                streaming: true,
+              }));
+            } else if (evtName === "done") {
+              patchAssistant((m) => ({
+                ...m,
+                inScope: parsed.inScope ?? m.inScope ?? true,
+                streaming: false,
+              }));
+            }
+          } catch {
+            // Ignore malformed SSE payload
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+          let sep = buffer.indexOf("\n\n");
+          while (sep !== -1) {
+            const frame = buffer.slice(0, sep).trim();
+            buffer = buffer.slice(sep + 2);
+            if (frame) handleFrame(frame);
+            sep = buffer.indexOf("\n\n");
+          }
+        }
+        if (buffer.trim()) handleFrame(buffer.trim());
+        patchAssistant((m) => ({
+          ...m,
+          content: m.content || "Đã xử lý câu hỏi.",
+          streaming: false,
+        }));
       } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `a-${Date.now()}`,
-            role: "assistant",
-            content: data.reply || "Đã xử lý câu hỏi.",
-            inScope: data.inScope ?? true,
-          },
-        ]);
+        const data = (await res.json().catch(() => ({}))) as {
+          reply?: string;
+          inScope?: boolean;
+          error?: string;
+        };
+        if (!res.ok) {
+          setError(data.error || "Không thể gửi tin nhắn lúc này.");
+        } else {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: assistantId,
+              role: "assistant",
+              content: data.reply || "Đã xử lý câu hỏi.",
+              inScope: data.inScope ?? true,
+            },
+          ]);
+        }
       }
     } catch {
       setError("Mất kết nối tới máy chủ AI TOEIC. Vui lòng thử lại.");
@@ -239,6 +322,12 @@ export function ToeicChatWidget() {
                   )}
                   <div className={m.role === "user" ? "whitespace-pre-wrap" : undefined}>
                     {m.role === "user" ? m.content : renderFormattedText(m.content)}
+                    {m.streaming && (
+                      <span
+                        aria-hidden="true"
+                        className="ml-0.5 inline-block h-3 w-1.5 animate-pulse rounded-xs bg-brand-500 align-middle"
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -264,7 +353,7 @@ export function ToeicChatWidget() {
               </div>
             )}
 
-            {loading && (
+            {loading && !messages.some((m) => m.streaming && m.content.length > 0) && (
               <div className="flex justify-start">
                 <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-600" aria-hidden="true" />
