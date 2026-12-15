@@ -201,10 +201,10 @@ export async function explainMistake(params: {
     }
   }
 
-  // Secondary free-tier fallback: Groq (Llama 3.3 70B) when GEMINI hits quota or is unset
+  // Secondary free-tier fallback: Groq (Qwen 3.8 27B) when GEMINI hits quota or is unset
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) {
-    const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+    const groqModel = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
     try {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",

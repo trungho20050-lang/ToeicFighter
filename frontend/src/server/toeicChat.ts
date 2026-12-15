@@ -393,7 +393,7 @@ async function callLlmToeicTutor(
 
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) {
-    const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+    const groqModel = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b";
     try {
       const messages = [
         { role: "system", content: systemPrompt },

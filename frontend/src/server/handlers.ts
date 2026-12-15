@@ -284,7 +284,9 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       databaseConnected: dbOk,
       storage: isR2Configured() ? "cloudflare-r2" : "local",
       ai: aiProvider,
+      aiBackup: process.env.GROQ_API_KEY?.trim() ? "groq" : null,
       geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+      groqModel: process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b",
     });
   }
 
