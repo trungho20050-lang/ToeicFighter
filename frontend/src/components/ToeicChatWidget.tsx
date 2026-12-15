@@ -32,14 +32,17 @@ const WELCOME_MSG: ChatMessage = {
 
 function renderFormattedText(text: string) {
   return text.split("\n").map((line, i) => {
-    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    const parts = line.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
     return (
       <p key={i} className={i > 0 ? "mt-1.5" : undefined}>
         {parts.map((seg, j) => {
-          if (seg.startsWith("**") && seg.endsWith("**")) {
+          if (seg.startsWith("**") && seg.endsWith("**") && seg.length > 4) {
             return <strong key={j} className="font-bold text-slate-900">{seg.slice(2, -2)}</strong>;
           }
-          if (seg.startsWith("`") && seg.endsWith("`")) {
+          if (seg.startsWith("*") && seg.endsWith("*") && seg.length > 2) {
+            return <em key={j} className="italic">{seg.slice(1, -1)}</em>;
+          }
+          if (seg.startsWith("`") && seg.endsWith("`") && seg.length > 2) {
             return (
               <code key={j} className="rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[11px] text-brand-800">
                 {seg.slice(1, -1)}
@@ -85,9 +88,12 @@ export function ToeicChatWidget() {
     if (!text || loading) return;
 
     setError("");
+    const priorHistory = messages
+      .filter((m) => m.id !== "welcome")
+      .slice(-8)
+      .map((m) => ({ role: m.role, content: m.content }));
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", content: text };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    setMessages((prev) => [...prev, userMsg]);
     if (!overrideText) setDraft("");
     setLoading(true);
 
@@ -99,10 +105,7 @@ export function ToeicChatWidget() {
         headers,
         body: JSON.stringify({
           message: text,
-          history: nextHistory
-            .filter((m) => m.id !== "welcome")
-            .slice(-8)
-            .map((m) => ({ role: m.role, content: m.content })),
+          history: priorHistory,
           context,
         }),
       });
