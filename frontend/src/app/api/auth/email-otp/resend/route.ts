@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { generate5DigitCode, hashSecret, maskEmail, verifyPendingEmailToken } from "@/server/crypto";
 import { sendGoogleLoginOtpEmail } from "@/server/email";
-import { getStore } from "@/server/store";
+import { getStoreAsync, nextIdAsync, persistEmailOtp } from "@/server/store";
+
+export const runtime = "nodejs";
 
 const COOLDOWN_SEC = 60;
 
@@ -16,7 +18,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const s = getStore();
+  const s = await getStoreAsync();
   const user = s.users.find((u) => u.id === claims.sub);
   if (!user) return NextResponse.json({ error: "Không tìm thấy tài khoản." }, { status: 404 });
 
@@ -48,7 +50,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ code: "email_send_failed", message: "Không thể gửi email xác nhận lúc này. Vui lòng thử lại." }, { status: 502 });
   }
 
-  s.emailOtps.push({
+  const emailOtp = {
+    id: await nextIdAsync(s),
     userId: user.id,
     email: user.email,
     codeHash: hashSecret(code),
@@ -56,7 +59,9 @@ export async function POST(req: Request) {
     attemptCount: 0,
     isUsed: false,
     createdAt: now,
-  });
+  };
+  s.emailOtps.push(emailOtp);
+  await persistEmailOtp(emailOtp);
 
   return NextResponse.json({ maskedEmail: maskEmail(user.email), expiresInSec: 300, cooldownSec: COOLDOWN_SEC });
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { findVocabByWord, getTopicById, searchVocab } from "@/data/toeic600";
 import { explainMistake, PART_LABELS_VI, TRAP_NAMES_VI } from "./domain";
-import { getAuthUser, getStore } from "./store";
+import { getAuthUserAsync, getStoreAsync } from "./store";
 
 export interface ChatTurn {
   role: "user" | "assistant";
@@ -220,7 +220,7 @@ async function buildDeterministicToeicReply(
   message: string,
   context: ChatContextPayload | null,
 ): Promise<string> {
-  const s = getStore();
+  const s = await getStoreAsync();
 
   // 1. If questionId matches store question, give full exact answer + explanation
   if (context?.questionId !== undefined) {
@@ -354,32 +354,36 @@ async function callLlmToeicTutor(
 
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   if (geminiKey) {
-    try {
-      const contents = [
-        ...history.slice(-6).map((h) => ({
-          role: h.role === "assistant" ? "model" : "user",
-          parts: [{ text: h.content }],
-        })),
-        { role: "user", parts: [{ text: `${message}${ctxBlock}` }] },
-      ];
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig: { temperature: 0.2, maxOutputTokens: 650 },
-          }),
-        },
-      );
-      if (r.ok) {
+    const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+    const models = primaryModel === "gemini-2.0-flash" ? [primaryModel] : [primaryModel, "gemini-2.0-flash"];
+    const contents = [
+      ...history.slice(-6).map((h) => ({
+        role: h.role === "assistant" ? "model" : "user",
+        parts: [{ text: h.content }],
+      })),
+      { role: "user", parts: [{ text: `${message}${ctxBlock}` }] },
+    ];
+    for (const model of models) {
+      try {
+        const r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(12_000),
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: { temperature: 0.2, maxOutputTokens: 650 },
+            }),
+          },
+        );
+        if (!r.ok) continue;
         const d = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
         const text = d.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (text) return { reply: text, provider: "gemini-2.0-flash" };
-      }
-    } catch { /* fall through */ }
+        if (text) return { reply: text, provider: model };
+      } catch { /* try fallback model */ }
+    }
   }
 
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
@@ -509,7 +513,7 @@ export async function processToeicChat(params: {
 
 export async function handleToeicChatRequest(req: Request): Promise<NextResponse> {
   try {
-    const user = getAuthUser(req);
+    const user = await getAuthUserAsync(req).catch(() => null);
     const ip =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||

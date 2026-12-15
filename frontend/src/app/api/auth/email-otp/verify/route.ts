@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { verifyPendingEmailToken, verifySecret } from "@/server/crypto";
-import { getStore, issueSession } from "@/server/store";
+import { getStoreAsync, issueSessionAsync, persistEmailOtp } from "@/server/store";
+
+export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
@@ -21,7 +23,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const s = getStore();
+    const s = await getStoreAsync();
     const user = s.users.find((u) => u.id === claims.sub);
     if (!user) {
       return NextResponse.json({ code: "user_not_found", message: "Không tìm thấy tài khoản." }, { status: 404 });
@@ -40,6 +42,7 @@ export async function POST(req: Request) {
 
     otp.attemptCount += 1;
     if (!verifySecret(code, otp.codeHash)) {
+      await persistEmailOtp(otp);
       return NextResponse.json(
         { code: "otp_mismatch", message: `Mã xác nhận chưa chính xác (còn ${5 - otp.attemptCount} lần thử).` },
         { status: 400 },
@@ -47,7 +50,8 @@ export async function POST(req: Request) {
     }
 
     otp.isUsed = true;
-    const session = issueSession(s, user);
+    await persistEmailOtp(otp);
+    const session = await issueSessionAsync(s, user);
     return NextResponse.json({ ...session, next: claims.next });
   } catch {
     return NextResponse.json({ error: "Lỗi xác thực mã email." }, { status: 500 });

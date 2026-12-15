@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { hashSecret } from "@/server/crypto";
-import { getStore, issueSession } from "@/server/store";
+import { getStoreAsync, issueSessionAsync, nextIdAsync, persistUser } from "@/server/store";
+
+export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
@@ -27,11 +29,11 @@ export async function POST(req: Request) {
     }
 
     const email = info.email.toLowerCase();
-    const s = getStore();
+    const s = await getStoreAsync();
     let user = s.users.find((u) => u.email === email);
     if (!user) {
       user = {
-        id: ++s.seq,
+        id: await nextIdAsync(s),
         email,
         passwordHash: hashSecret(crypto.randomUUID()),
         fullName: info.name?.trim() || email.split("@")[0],
@@ -51,7 +53,8 @@ export async function POST(req: Request) {
     } else {
       user.authProvider = "GOOGLE";
     }
-    return NextResponse.json(issueSession(s, user));
+    await persistUser(user);
+    return NextResponse.json(await issueSessionAsync(s, user));
   } catch {
     return NextResponse.json({ error: "Lỗi xác thực tài khoản Google." }, { status: 500 });
   }

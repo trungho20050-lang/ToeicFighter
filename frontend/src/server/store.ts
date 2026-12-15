@@ -1,6 +1,26 @@
 import exam01 from "./data/exam-01-mini-7parts.json";
 import exam02 from "./data/exam-02-business-full.json";
 import { createRefreshTokenValue, hashSecret, signAccessToken, verifyAccessToken } from "./crypto";
+import { isDatabaseConfigured } from "./db/client";
+import {
+  dbDeleteExam,
+  dbDeleteFlashcard,
+  dbInsertRefreshToken,
+  dbLoadSnapshot,
+  dbNextId,
+  dbRevokeRefreshToken,
+  dbRevokeUserRefreshTokens,
+  dbSaveAiCache,
+  dbSaveExam,
+  dbSaveReport,
+  dbSeedDefaults,
+  dbUpsertAttempt,
+  dbUpsertEmailOtp,
+  dbUpsertFlashcard,
+  dbUpsertMistake,
+  dbUpsertPhoneOtp,
+  dbUpsertUser,
+} from "./db/repo";
 import type { AiExplanation, AuthResult, PlacementResult, TranscriptLine, User } from "@/types/toeic";
 
 export interface StoredUser {
@@ -29,6 +49,7 @@ export interface StoredRefreshToken {
 }
 
 export interface StoredOtp {
+  id: number;
   userId: number;
   phoneNumber: string;
   codeHash: string;
@@ -39,6 +60,7 @@ export interface StoredOtp {
 }
 
 export interface StoredEmailOtp {
+  id: number;
   userId: number;
   email: string;
   codeHash: string;
@@ -194,7 +216,7 @@ export interface StoreState {
   mistakes: StoredMistake[];
   flashcards: StoredFlashcard[];
   aiCache: Map<string, AiExplanation>;
-  reports: { userId: number; questionId: number; reason: string; createdAt: string }[];
+  reports: { id?: number; userId: number; questionId: number; reason: string; createdAt: string }[];
 }
 
 export function toUserDto(u: StoredUser): User {
@@ -214,8 +236,38 @@ export function toUserDto(u: StoredUser): User {
   };
 }
 
-export function importExamIntoStore(s: StoreState, raw: RawExamJson): StoredExam {
-  const examId = ++s.seq;
+function toSafeMediaPath(rawPath: string | null | undefined): string | null {
+  if (!rawPath || typeof rawPath !== "string") return null;
+  const trimmed = rawPath.trim();
+  if (!trimmed || trimmed.includes("..")) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("/api/media/")) return trimmed;
+  if (trimmed.startsWith("/media/")) return trimmed;
+  return `/media/${trimmed.replace(/^\/+/, "")}`;
+}
+
+function toSafeAudioUrl(rawAudio: string | null | undefined): string | null {
+  if (!rawAudio || typeof rawAudio !== "string") return null;
+  const trimmed = rawAudio.trim();
+  if (!trimmed || trimmed.includes("..")) return null;
+  // External Cloudflare R2 / CDN URLs or signed R2 proxy routes play directly
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("/api/media/")) return trimmed;
+  // Built-in local .wav stubs do not ship inside Vercel frontend/public; keep null so Web Speech plays smoothly
+  return null;
+}
+
+export function importExamIntoStore(
+  s: StoreState,
+  raw: RawExamJson,
+  options?: { startSeq?: number },
+): StoredExam {
+  let localSeq = options?.startSeq ?? s.seq;
+  const alloc = () => {
+    localSeq += 1;
+    if (!options?.startSeq) s.seq = localSeq;
+    return localSeq;
+  };
+  const examId = alloc();
   const exam: StoredExam = {
     id: examId,
     code: raw.code.trim(),
@@ -230,13 +282,6 @@ export function importExamIntoStore(s: StoreState, raw: RawExamJson): StoredExam
   for (const p of [...raw.parts].sort((a, b) => a.partNumber - b.partNumber)) {
     const groups: StoredGroup[] = [];
     for (const g of p.groups) {
-      const toSafeMediaPath = (rawPath: string | null | undefined): string | null => {
-        if (!rawPath || typeof rawPath !== "string") return null;
-        const trimmed = rawPath.trim();
-        if (!trimmed || trimmed.includes("..")) return null;
-        if (trimmed.startsWith("/media/")) return trimmed;
-        return `/media/${trimmed.replace(/^\/+/, "")}`;
-      };
       const extraImages = Array.isArray(g.imageFiles)
         ? g.imageFiles.map((x) => toSafeMediaPath(x)).filter((x): x is string => Boolean(x))
         : [];
@@ -245,7 +290,7 @@ export function importExamIntoStore(s: StoreState, raw: RawExamJson): StoredExam
         ? [primaryImage, ...extraImages.filter((u) => u !== primaryImage)]
         : extraImages;
 
-      const groupId = ++s.seq;
+      const groupId = alloc();
       const group: StoredGroup = {
         id: groupId,
         partNumber: p.partNumber,
@@ -253,13 +298,13 @@ export function importExamIntoStore(s: StoreState, raw: RawExamJson): StoredExam
         passageHtml: g.passageHtml ?? null,
         imageUrl: primaryImage,
         imageUrls: mergedImages,
-        audioUrl: null, // Web Speech API fallback plays transcript seamlessly on Vercel
+        audioUrl: toSafeAudioUrl(g.audioFile),
         accent: g.accent ?? null,
         transcript: g.transcript ?? [],
         questions: [],
       };
       for (const q of [...g.questions].sort((a, b) => a.orderNo - b.orderNo)) {
-        const qId = ++s.seq;
+        const qId = alloc();
         const sq: StoredQuestion = {
           id: qId,
           examId,
@@ -287,6 +332,29 @@ export function importExamIntoStore(s: StoreState, raw: RawExamJson): StoredExam
   return exam;
 }
 
+function createSeedAdminUser(seqStart: number): StoredUser | null {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword) return null;
+  return {
+    id: seqStart,
+    email: adminEmail,
+    passwordHash: hashSecret(adminPassword),
+    fullName: "Quản trị viên",
+    role: "ADMIN",
+    tier: "PRO",
+    authProvider: "LOCAL",
+    phoneNumber: null,
+    phoneVerified: false,
+    targetScore: 900,
+    examDate: null,
+    streakDays: 0,
+    lastStudyDate: null,
+    lastSprintDate: null,
+    hasCompletedPlacement: true,
+  };
+}
+
 function createInitialStore(): StoreState {
   const s: StoreState = {
     seq: 100,
@@ -303,44 +371,126 @@ function createInitialStore(): StoreState {
     reports: [],
   };
 
-  // Optional admin bootstrap via environment variables
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (adminEmail && adminPassword) {
-    s.users.push({
-      id: ++s.seq,
-      email: adminEmail,
-      passwordHash: hashSecret(adminPassword),
-      fullName: "Quản trị viên",
-      role: "ADMIN",
-      tier: "PRO",
-      authProvider: "LOCAL",
-      phoneNumber: null,
-      phoneVerified: false,
-      targetScore: 900,
-      examDate: null,
-      streakDays: 0,
-      lastStudyDate: null,
-      lastSprintDate: null,
-      hasCompletedPlacement: true,
-    });
-  }
+  const admin = createSeedAdminUser(++s.seq);
+  if (admin) s.users.push(admin);
 
   importExamIntoStore(s, exam01 as unknown as RawExamJson);
   importExamIntoStore(s, exam02 as unknown as RawExamJson);
   return s;
 }
 
-const g = globalThis as typeof globalThis & { __toeicPulseStore?: StoreState };
+function indexExams(exams: StoredExam[]): StoreState["questionsById"] {
+  const map: StoreState["questionsById"] = new Map();
+  for (const exam of exams) {
+    for (const part of exam.parts) {
+      for (const group of part.groups) {
+        if (!Array.isArray(group.imageUrls)) {
+          group.imageUrls = group.imageUrl ? [group.imageUrl] : [];
+        }
+        for (const question of group.questions) {
+          map.set(question.id, { question, group, exam });
+        }
+      }
+    }
+  }
+  return map;
+}
+
+const g = globalThis as typeof globalThis & {
+  __toeicPulseStore?: StoreState;
+  __toeicPulseDbSeeded?: Promise<void>;
+};
+
 export function getStore(): StoreState {
   if (!g.__toeicPulseStore) g.__toeicPulseStore = createInitialStore();
   return g.__toeicPulseStore;
+}
+
+async function ensureDbSeeded(): Promise<void> {
+  if (!g.__toeicPulseDbSeeded) {
+    const seedState: StoreState = {
+      seq: 200,
+      users: [],
+      refreshTokens: [],
+      otps: [],
+      emailOtps: [],
+      exams: [],
+      questionsById: new Map(),
+      attempts: [],
+      mistakes: [],
+      flashcards: [],
+      aiCache: new Map(),
+      reports: [],
+    };
+    const admin = createSeedAdminUser(++seedState.seq);
+    const e1 = importExamIntoStore(seedState, exam01 as unknown as RawExamJson);
+    const e2 = importExamIntoStore(seedState, exam02 as unknown as RawExamJson);
+
+    g.__toeicPulseDbSeeded = dbSeedDefaults({
+      adminUser: admin,
+      seedExams: [e1, e2],
+    }).catch((err) => {
+      g.__toeicPulseDbSeeded = undefined;
+      throw err;
+    });
+  }
+  return g.__toeicPulseDbSeeded;
+}
+
+/**
+ * Primary production store accessor:
+ * - When DATABASE_URL is configured, loads a fresh, consistent snapshot from PostgreSQL.
+ * - Otherwise falls back cleanly to in-memory StoreState.
+ */
+export async function getStoreAsync(): Promise<StoreState> {
+  if (!isDatabaseConfigured()) {
+    return getStore();
+  }
+  await ensureDbSeeded();
+  const snap = await dbLoadSnapshot();
+  return {
+    seq: 10_000,
+    users: snap.users,
+    refreshTokens: snap.refreshTokens,
+    otps: snap.otps,
+    emailOtps: snap.emailOtps,
+    exams: snap.exams,
+    questionsById: indexExams(snap.exams),
+    attempts: snap.attempts,
+    mistakes: snap.mistakes,
+    flashcards: snap.flashcards,
+    aiCache: snap.aiCache,
+    reports: snap.reports,
+  };
+}
+
+export async function nextIdAsync(s: StoreState): Promise<number> {
+  if (isDatabaseConfigured()) {
+    return dbNextId();
+  }
+  return ++s.seq;
 }
 
 export function issueSession(s: StoreState, user: StoredUser): AuthResult {
   const accessToken = signAccessToken({ sub: user.id, email: user.email, role: user.role });
   const refreshToken = createRefreshTokenValue();
   s.refreshTokens.push({ token: refreshToken, userId: user.id, expiresAt: Date.now() + 7 * 86400_000, revoked: false });
+  return { accessToken, refreshToken, user: toUserDto(user) };
+}
+
+export async function issueSessionAsync(s: StoreState, user: StoredUser): Promise<AuthResult> {
+  const accessToken = signAccessToken({ sub: user.id, email: user.email, role: user.role });
+  const refreshToken = createRefreshTokenValue();
+  const rt: StoredRefreshToken = {
+    token: refreshToken,
+    userId: user.id,
+    expiresAt: Date.now() + 7 * 86400_000,
+    revoked: false,
+  };
+  s.refreshTokens.push(rt);
+  if (isDatabaseConfigured()) {
+    await dbInsertRefreshToken(rt);
+  }
   return { accessToken, refreshToken, user: toUserDto(user) };
 }
 
@@ -352,10 +502,82 @@ export function getAuthUser(req: Request): StoredUser | null {
   return getStore().users.find((u) => u.id === claims.sub) ?? null;
 }
 
+export function getAuthUserFromStore(req: Request, s: StoreState): StoredUser | null {
+  const hdr = req.headers.get("authorization");
+  if (!hdr?.startsWith("Bearer ")) return null;
+  const claims = verifyAccessToken(hdr.slice(7).trim());
+  if (!claims) return null;
+  return s.users.find((u) => u.id === claims.sub) ?? null;
+}
+
+export async function getAuthUserAsync(req: Request, existingStore?: StoreState): Promise<StoredUser | null> {
+  const s = existingStore ?? (await getStoreAsync());
+  return getAuthUserFromStore(req, s);
+}
+
 export function updateStreak(u: StoredUser) {
   const today = new Date().toISOString().slice(0, 10);
   if (u.lastStudyDate === today) return;
   const yesterday = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
   u.streakDays = u.lastStudyDate === yesterday ? u.streakDays + 1 : 1;
   u.lastStudyDate = today;
+}
+
+// ---------- Write-through persistence wrappers ----------
+export async function persistUser(u: StoredUser): Promise<void> {
+  if (isDatabaseConfigured()) await dbUpsertUser(u);
+}
+
+export async function persistPhoneOtp(otp: StoredOtp): Promise<void> {
+  if (isDatabaseConfigured()) await dbUpsertPhoneOtp(otp);
+}
+
+export async function persistEmailOtp(otp: StoredEmailOtp): Promise<void> {
+  if (isDatabaseConfigured()) await dbUpsertEmailOtp(otp);
+}
+
+export async function persistAttempt(a: StoredAttempt): Promise<void> {
+  if (isDatabaseConfigured()) await dbUpsertAttempt(a);
+}
+
+export async function persistMistake(m: StoredMistake): Promise<void> {
+  if (isDatabaseConfigured()) await dbUpsertMistake(m);
+}
+
+export async function persistFlashcard(c: StoredFlashcard): Promise<void> {
+  if (isDatabaseConfigured()) await dbUpsertFlashcard(c);
+}
+
+export async function removeFlashcard(id: number, userId: number): Promise<void> {
+  if (isDatabaseConfigured()) await dbDeleteFlashcard(id, userId);
+}
+
+export async function persistAiCache(key: string, explanation: AiExplanation): Promise<void> {
+  if (isDatabaseConfigured()) await dbSaveAiCache(key, explanation);
+}
+
+export async function persistExam(exam: StoredExam): Promise<void> {
+  if (isDatabaseConfigured()) await dbSaveExam(exam);
+}
+
+export async function removeExam(examId: number): Promise<void> {
+  if (isDatabaseConfigured()) await dbDeleteExam(examId);
+}
+
+export async function persistReport(report: {
+  id: number;
+  userId: number;
+  questionId: number;
+  reason: string;
+  createdAt: string;
+}): Promise<void> {
+  if (isDatabaseConfigured()) await dbSaveReport(report);
+}
+
+export async function revokeRefreshToken(token: string): Promise<void> {
+  if (isDatabaseConfigured()) await dbRevokeRefreshToken(token);
+}
+
+export async function revokeUserRefreshTokens(userId: number): Promise<void> {
+  if (isDatabaseConfigured()) await dbRevokeUserRefreshTokens(userId);
 }

@@ -3,9 +3,30 @@ import {
   applySm2, calcListening, calcReading, calcTotal, diagnosePlacement, explainMistake,
   lookupVocab, PACE_BENCHMARK_SEC, PART_LABELS_VI, TRAP_NAMES_VI, updateIrtTheta,
 } from "./domain";
+import { isDatabaseConfigured, pingDatabase } from "./db/client";
+import { isR2Configured } from "./r2";
 import {
-  getAuthUser, getStore, importExamIntoStore, toUserDto, updateStreak,
-  type RawExamJson, type StoredAttempt, type StoredMistake, type StoredQuestion, type StoreState, type StoredUser,
+  getAuthUserFromStore,
+  getStoreAsync,
+  importExamIntoStore,
+  nextIdAsync,
+  persistAiCache,
+  persistAttempt,
+  persistExam,
+  persistFlashcard,
+  persistMistake,
+  persistReport,
+  persistUser,
+  removeExam,
+  removeFlashcard,
+  toUserDto,
+  updateStreak,
+  type RawExamJson,
+  type StoredAttempt,
+  type StoredMistake,
+  type StoredQuestion,
+  type StoreState,
+  type StoredUser,
 } from "./store";
 
 const REVIEW_INTERVALS = [1, 3, 7, 14, 30, 60];
@@ -58,7 +79,7 @@ function buildAttemptPayload(s: StoreState, a: StoredAttempt) {
   };
 }
 
-function finalizeAttempt(s: StoreState, a: StoredAttempt, user: StoredUser) {
+async function finalizeAttempt(s: StoreState, a: StoredAttempt, user: StoredUser) {
   if (a.status === "SUBMITTED") return;
   const exam = s.exams.find((e) => e.id === a.examId)!;
   const qs = exam.parts.filter((p) => a.selectedParts.includes(p.partNumber)).flatMap((p) => p.groups.flatMap((g) => g.questions));
@@ -78,16 +99,19 @@ function finalizeAttempt(s: StoreState, a: StoredAttempt, user: StoredUser) {
         existing.chosenOption = ans.selectedOption ?? "";
         existing.masteryLevel = 0;
         existing.nextReviewAt = new Date(Date.now() + 3 * 86400_000).toISOString();
+        await persistMistake(existing);
       } else {
-        s.mistakes.push({
-          id: ++s.seq,
+        const m: StoredMistake = {
+          id: await nextIdAsync(s),
           userId: user.id,
           questionId: q.id,
           chosenOption: ans.selectedOption ?? "",
           trapType: TRAP_NAMES_VI[trap] ? trap : "GENERAL",
           masteryLevel: 0,
           nextReviewAt: new Date(Date.now() + 3 * 86400_000).toISOString(),
-        });
+        };
+        s.mistakes.push(m);
+        await persistMistake(m);
       }
     }
   }
@@ -98,6 +122,8 @@ function finalizeAttempt(s: StoreState, a: StoredAttempt, user: StoredUser) {
   a.status = "SUBMITTED";
   a.submittedAt = new Date().toISOString();
   updateStreak(user);
+  await persistAttempt(a);
+  await persistUser(user);
 }
 
 function buildReviewPayload(s: StoreState, a: StoredAttempt) {
@@ -240,13 +266,28 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
   const method = req.method.toUpperCase();
   const path = "/" + slug.join("/");
   const url = new URL(req.url);
-  const s = getStore();
 
   if (method === "GET" && path === "/health") {
-    return json({ status: "ok", runtime: "nextjs-vercel" });
+    const dbConfigured = isDatabaseConfigured();
+    const dbOk = dbConfigured ? await pingDatabase() : false;
+    const aiProvider = process.env.GEMINI_API_KEY?.trim()
+      ? "gemini"
+      : process.env.OPENAI_API_KEY?.trim()
+        ? "openai"
+        : "rules";
+    return json({
+      status: "ok",
+      runtime: "nextjs-vercel",
+      database: dbConfigured ? "postgresql" : "memory",
+      databaseConnected: dbOk,
+      storage: isR2Configured() ? "cloudflare-r2" : "local",
+      ai: aiProvider,
+      geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+    });
   }
 
-  const user = getAuthUser(req);
+  const s = await getStoreAsync();
+  const user = getAuthUserFromStore(req, s);
   if (!user) return json({ error: "Chưa đăng nhập." }, 401);
 
   // ---------- Users ----------
@@ -255,6 +296,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     const b = (await req.json().catch(() => ({}))) as { targetScore?: number; examDate?: string | null };
     if (b.targetScore) user.targetScore = Math.max(250, Math.min(990, Number(b.targetScore)));
     user.examDate = b.examDate ?? null;
+    await persistUser(user);
     return json(toUserDto(user));
   }
 
@@ -278,7 +320,15 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
   }
   if (method === "POST" && path === "/exams/report-question") {
     const b = (await req.json().catch(() => ({}))) as { questionId?: number; reason?: string };
-    s.reports.push({ userId: user.id, questionId: Number(b.questionId), reason: b.reason || "", createdAt: new Date().toISOString() });
+    const report = {
+      id: await nextIdAsync(s),
+      userId: user.id,
+      questionId: Number(b.questionId),
+      reason: b.reason || "",
+      createdAt: new Date().toISOString(),
+    };
+    s.reports.push(report);
+    await persistReport(report);
     return new NextResponse(null, { status: 204 });
   }
 
@@ -297,11 +347,12 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       if (old.userId === user.id && old.status === "IN_PROGRESS" && old.mode !== "PLACEMENT") {
         old.status = "SUBMITTED";
         old.submittedAt = new Date().toISOString();
+        await persistAttempt(old);
       }
     }
     const now = Date.now();
     const attempt: StoredAttempt = {
-      id: ++s.seq,
+      id: await nextIdAsync(s),
       userId: user.id,
       examId: exam.id,
       mode,
@@ -315,6 +366,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       answers: new Map(),
     };
     s.attempts.push(attempt);
+    await persistAttempt(attempt);
     return json(buildAttemptPayload(s, attempt));
   }
 
@@ -369,6 +421,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       if (a.status !== "IN_PROGRESS") return json({ error: "Bài thi đã được nộp." }, 409);
       const b = (await req.json().catch(() => ({}))) as { answers?: Parameters<typeof upsert>[0] };
       upsert(b.answers);
+      await persistAttempt(a);
       const remainingSec = a.expiresAt ? Math.max(0, Math.floor((new Date(a.expiresAt).getTime() - Date.now()) / 1000)) : 0;
       return json({ savedAt: new Date().toISOString(), remainingSec });
     }
@@ -376,7 +429,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       const b = (await req.json().catch(() => ({}))) as { answers?: Parameters<typeof upsert>[0] };
       if (a.status === "IN_PROGRESS") {
         upsert(b.answers);
-        finalizeAttempt(s, a, user);
+        await finalizeAttempt(s, a, user);
       }
       return json(buildReviewPayload(s, a));
     }
@@ -399,7 +452,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       const first = pickAdaptiveQuestion(s, plan[0], [], 3);
       if (!first) return json({ error: "Chưa có câu hỏi." }, 400);
       const attempt: StoredAttempt = {
-        id: ++s.seq,
+        id: await nextIdAsync(s),
         userId: user.id,
         examId: null,
         mode: "PLACEMENT",
@@ -414,6 +467,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
         placementState: { theta: 0, targetDifficulty: 3, plan, asked: [first.id], currentQuestionId: first.id },
       };
       s.attempts.push(attempt);
+      await persistAttempt(attempt);
       return json({ attemptId: attempt.id, total: plan.length, answered: 0, question: toPlacementQuestion(s, first) });
     }
 
@@ -445,6 +499,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
           if (!picked) done = true;
           else { st.asked.push(picked.id); st.currentQuestionId = picked.id; nextQ = toPlacementQuestion(s, picked); }
         }
+        await persistAttempt(a);
         return json({ isCorrect: ok, answered, total: st.plan.length, done, question: nextQ });
       }
 
@@ -464,6 +519,8 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
         a.readScore = res.estimatedReading;
         user.hasCompletedPlacement = true;
         updateStreak(user);
+        await persistAttempt(a);
+        await persistUser(user);
         return json(res);
       }
     }
@@ -550,7 +607,12 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     const key = `${qid}:${chosen}`;
     const hit = s.aiCache.get(key);
     if (hit) {
-      return json({ explanation: hit, cacheHit: true, cacheTier: "L1_MEMORY", latencyMs: Math.max(1, Date.now() - t0) });
+      return json({
+        explanation: hit,
+        cacheHit: true,
+        cacheTier: isDatabaseConfigured() ? "L2_DB" : "L1_MEMORY",
+        latencyMs: Math.max(1, Date.now() - t0),
+      });
     }
     const ref = s.questionsById.get(qid);
     if (!ref) return json({ error: "Không tìm thấy câu hỏi." }, 404);
@@ -565,6 +627,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       explanationBase: ref.question.explanationBase,
     });
     s.aiCache.set(key, explanation);
+    await persistAiCache(key, explanation);
     return json({ explanation, cacheHit: false, cacheTier: "L3_AI", latencyMs: Math.max(2, Date.now() - t0) });
   }
 
@@ -593,6 +656,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     const days = REVIEW_INTERVALS[Math.min(m.masteryLevel, REVIEW_INTERVALS.length - 1)];
     m.nextReviewAt = new Date(Date.now() + days * 86400_000).toISOString();
     if (!ok) m.chosenOption = sel;
+    await persistMistake(m);
     return json({ isCorrect: ok, correctOption: ref.question.correctOption, masteryLevel: m.masteryLevel, nextReviewAt: m.nextReviewAt });
   }
 
@@ -620,7 +684,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       return json({ error: "FREE_LIMIT" }, 403);
     }
     const card = {
-      id: ++s.seq,
+      id: await nextIdAsync(s),
       userId: user.id,
       word: b.word.trim(),
       phonetic: b.phonetic || "",
@@ -633,6 +697,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       dueAt: new Date().toISOString(),
     };
     s.flashcards.push(card);
+    await persistFlashcard(card);
     return json(card);
   }
   const fcRev = path.match(/^\/flashcards\/(\d+)\/review$/);
@@ -645,13 +710,16 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     c.intervalDays = r.intervalDays;
     c.easeFactor = r.easeFactor;
     c.dueAt = new Date(Date.now() + r.intervalDays * 86400_000).toISOString();
+    await persistFlashcard(c);
     return json(c);
   }
   const fcDel = path.match(/^\/flashcards\/(\d+)$/);
   if (method === "DELETE" && fcDel) {
-    const idx = s.flashcards.findIndex((x) => x.id === Number(fcDel[1]) && x.userId === user.id);
+    const fcId = Number(fcDel[1]);
+    const idx = s.flashcards.findIndex((x) => x.id === fcId && x.userId === user.id);
     if (idx < 0) return json({ error: "Không tìm thấy thẻ." }, 404);
     s.flashcards.splice(idx, 1);
+    await removeFlashcard(fcId, user.id);
     return new NextResponse(null, { status: 204 });
   }
 
@@ -697,6 +765,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
   if (method === "POST" && path === "/daily-sprint/complete") {
     user.lastSprintDate = new Date().toISOString().slice(0, 10);
     updateStreak(user);
+    await persistUser(user);
     return json({ streakDays: user.streakDays, completedToday: true });
   }
 
@@ -724,15 +793,19 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       if (s.exams.some((e) => e.code === raw.code.trim())) {
         return json({ errors: [`Mã đề '${raw.code}' đã tồn tại.`] }, 400);
       }
-      const imported = importExamIntoStore(s, raw);
+      const blockBase = isDatabaseConfigured() ? (await nextIdAsync(s)) * 1000 : undefined;
+      const imported = importExamIntoStore(s, raw, blockBase ? { startSeq: blockBase } : undefined);
+      await persistExam(imported);
       const totalQuestions = imported.parts.reduce((a, p) => a + p.groups.reduce((b, g) => b + g.questions.length, 0), 0);
       return json({ id: imported.id, code: imported.code, totalQuestions });
     }
     const delMatch = path.match(/^\/admin\/exams\/(\d+)$/);
     if (method === "DELETE" && delMatch) {
-      const idx = s.exams.findIndex((e) => e.id === Number(delMatch[1]));
+      const examId = Number(delMatch[1]);
+      const idx = s.exams.findIndex((e) => e.id === examId);
       if (idx < 0) return json({ error: "Không tìm thấy đề." }, 404);
       s.exams.splice(idx, 1);
+      await removeExam(examId);
       return new NextResponse(null, { status: 204 });
     }
   }

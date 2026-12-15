@@ -1,5 +1,7 @@
 import { dispatchApi } from "@/server/handlers";
 
+export const runtime = "nodejs";
+
 type Ctx = { params: Promise<{ slug: string[] }> };
 
 export async function GET(req: Request, ctx: Ctx) {

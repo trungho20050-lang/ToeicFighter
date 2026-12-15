@@ -155,23 +155,28 @@ export async function explainMistake(params: {
   const chosenText = optText(params.chosenOption);
   const correctText = optText(params.correctOption);
 
-  // Optional live Gemini Flash call if GEMINI_API_KEY is configured on Vercel
+  // Live Gemini call if GEMINI_API_KEY is configured on Vercel
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (apiKey) {
-    try {
-      const prompt = `Chuyên gia TOEIC 990 phân tích ngắn gọn tiếng Việt. Part ${params.partNumber}. Câu: ${params.content}. Đúng: ${params.correctOption} (${correctText}). Chọn sai: ${params.chosenOption} (${chosenText}). Gợi ý: ${params.explanationBase}. Trả JSON: {trap_type,trap_name_vi,why_wrong_vi,keyword_evidence,correct_reasoning_vi,pro_tip_vi}.`;
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-          }),
-        },
-      );
-      if (r.ok) {
+    const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+    const models = primaryModel === "gemini-2.0-flash" ? [primaryModel] : [primaryModel, "gemini-2.0-flash"];
+    const prompt = `Chuyên gia TOEIC 990 phân tích ngắn gọn tiếng Việt. Part ${params.partNumber}. Câu: ${params.content}. Đúng: ${params.correctOption} (${correctText}). Chọn sai: ${params.chosenOption} (${chosenText}). Gợi ý: ${params.explanationBase}. Trả JSON: {trap_type,trap_name_vi,why_wrong_vi,keyword_evidence,correct_reasoning_vi,pro_tip_vi}.`;
+
+    for (const model of models) {
+      try {
+        const r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(12_000),
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+            }),
+          },
+        );
+        if (!r.ok) continue;
         const d = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
         const txt = d.candidates?.[0]?.content?.parts?.[0]?.text;
         if (txt) {
@@ -183,11 +188,11 @@ export async function explainMistake(params: {
             keywordEvidence: Array.isArray(p.keyword_evidence) ? p.keyword_evidence.map(String) : [],
             correctReasoningVi: String(p.correct_reasoning_vi || params.explanationBase),
             proTipVi: String(p.pro_tip_vi || ""),
-            modelUsed: "gemini-2.0-flash",
+            modelUsed: model,
           };
         }
-      }
-    } catch { /* fallback to deterministic */ }
+      } catch { /* try next model or deterministic fallback */ }
+    }
   }
 
   const whyWrongVi = !params.chosenOption

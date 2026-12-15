@@ -6,7 +6,9 @@ import {
   signPendingEmailToken,
 } from "@/server/crypto";
 import { sendGoogleLoginOtpEmail } from "@/server/email";
-import { getStore } from "@/server/store";
+import { getStoreAsync, nextIdAsync, persistEmailOtp, persistUser } from "@/server/store";
+
+export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -52,11 +54,11 @@ export async function GET(req: Request) {
     if (!profile.email || !profile.email_verified) throw new Error("email_unverified");
 
     const email = profile.email.toLowerCase();
-    const s = getStore();
+    const s = await getStoreAsync();
     let user = s.users.find((u) => u.email === email);
     if (!user) {
       user = {
-        id: ++s.seq,
+        id: await nextIdAsync(s),
         email,
         passwordHash: hashSecret(crypto.randomUUID()),
         fullName: profile.name?.trim() || email.split("@")[0],
@@ -76,6 +78,7 @@ export async function GET(req: Request) {
     } else {
       user.authProvider = "GOOGLE";
     }
+    await persistUser(user);
 
     // Generate 5-digit random code & send verification email with beloved teacher photo
     const otpCode = generate5DigitCode();
@@ -93,7 +96,8 @@ export async function GET(req: Request) {
       return NextResponse.redirect(fail);
     }
 
-    s.emailOtps.push({
+    const emailOtp = {
+      id: await nextIdAsync(s),
       userId: user.id,
       email: user.email,
       codeHash: hashSecret(otpCode),
@@ -101,7 +105,9 @@ export async function GET(req: Request) {
       attemptCount: 0,
       isUsed: false,
       createdAt: now,
-    });
+    };
+    s.emailOtps.push(emailOtp);
+    await persistEmailOtp(emailOtp);
 
     const pendingToken = signPendingEmailToken({ sub: user.id, email: user.email, next: nextPath }, 600);
     const verifyUrl = new URL("/auth/verify-email", url.origin);

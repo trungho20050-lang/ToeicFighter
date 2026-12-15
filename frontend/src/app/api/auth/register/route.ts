@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { hashSecret } from "@/server/crypto";
-import { getStore, issueSession } from "@/server/store";
+import { getStoreAsync, issueSessionAsync, nextIdAsync, persistUser, type StoredUser } from "@/server/store";
+
+export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
@@ -14,20 +16,20 @@ export async function POST(req: Request) {
     const email = (body.email || "").trim().toLowerCase();
     const password = body.password || "";
     if (!email.includes("@")) return NextResponse.json({ error: "Email không hợp lệ." }, { status: 400 });
-    if (password.length < 6) return NextResponse.json({ error: "Mật khẩu tối thiểu 6 ký tự." }, { status: 400 });
+    if (password.length < 8) return NextResponse.json({ error: "Mật khẩu tối thiểu 8 ký tự." }, { status: 400 });
 
-    const s = getStore();
+    const s = await getStoreAsync();
     if (s.users.some((u) => u.email === email)) {
       return NextResponse.json({ error: "Email đã được đăng ký." }, { status: 409 });
     }
-    const user = {
-      id: ++s.seq,
+    const user: StoredUser = {
+      id: await nextIdAsync(s),
       email,
       passwordHash: hashSecret(password),
       fullName: body.fullName?.trim() || email.split("@")[0],
-      role: "USER" as const,
-      tier: "FREE" as const,
-      authProvider: "LOCAL" as const,
+      role: "USER",
+      tier: "FREE",
+      authProvider: "LOCAL",
       phoneNumber: null,
       phoneVerified: false,
       targetScore: Math.max(250, Math.min(990, Number(body.targetScore || 650))),
@@ -38,7 +40,8 @@ export async function POST(req: Request) {
       hasCompletedPlacement: false,
     };
     s.users.push(user);
-    return NextResponse.json(issueSession(s, user));
+    await persistUser(user);
+    return NextResponse.json(await issueSessionAsync(s, user));
   } catch {
     return NextResponse.json({ error: "Dữ liệu đăng ký không hợp lệ." }, { status: 400 });
   }

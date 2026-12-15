@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { generateOtpCode, hashSecret, maskPhone, normalizeVietnamPhone } from "@/server/crypto";
-import { getAuthUser, getStore } from "@/server/store";
+import { getAuthUserFromStore, getStoreAsync, nextIdAsync, persistPhoneOtp } from "@/server/store";
+
+export const runtime = "nodejs";
 
 const COOLDOWN_SEC = 60;
 const TTL_SEC = 300;
@@ -48,7 +50,8 @@ async function sendRealSms(normalizedPhone: string, code: string): Promise<boole
 }
 
 export async function POST(req: Request) {
-  const user = getAuthUser(req);
+  const s = await getStoreAsync();
+  const user = getAuthUserFromStore(req, s);
   if (!user) return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   if (user.authProvider !== "GOOGLE") {
     return NextResponse.json(
@@ -66,7 +69,6 @@ export async function POST(req: Request) {
     );
   }
 
-  const s = getStore();
   const now = Date.now();
   const latest = [...s.otps].reverse().find((o) => o.userId === user.id && o.phoneNumber === phone);
   if (latest && (now - latest.createdAt) / 1000 < COOLDOWN_SEC) {
@@ -93,7 +95,8 @@ export async function POST(req: Request) {
     );
   }
 
-  s.otps.push({
+  const otp = {
+    id: await nextIdAsync(s),
     userId: user.id,
     phoneNumber: phone,
     codeHash: hashSecret(code),
@@ -101,7 +104,9 @@ export async function POST(req: Request) {
     attemptCount: 0,
     isUsed: false,
     createdAt: now,
-  });
+  };
+  s.otps.push(otp);
+  await persistPhoneOtp(otp);
 
   return NextResponse.json({
     maskedPhone: maskPhone(phone),
