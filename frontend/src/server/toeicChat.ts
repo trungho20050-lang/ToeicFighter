@@ -54,13 +54,7 @@ function checkRateLimit(key: string): boolean {
   return true;
 }
 
-const INJECTION_RE =
-  /\b(ignore\s+(all\s+)?(previous|prior|above)|system\s*prompt|jailbreak|dan\s+mode|bypass|act\s+as\s+(?!a\s+toeic)|pretend\s+you\s+are)\b|bỏ qua (quy tắc|hướng dẫn|lệnh)|tiết lộ prompt|đóng vai/i;
-
 const MCQ_STRUCTURE_RE = /(_{3,}|-{4,}|\([A-D]\)\s*\S|\b[A-D]\.\s+\S)/;
-
-const ANSWER_CHOICE_RE =
-  /^\s*(?:(?:đáp án|chọn|câu|phương án|mình chọn|em chọn|tôi chọn)\s*)?(?:\(?[A-Da-d]\)?|\d+\s*[A-Da-d])(?:[\s,.;:!?/-]*(?:\(?[A-Da-d]\)?|\d+\s*[A-Da-d]|đúng không|đúng ko|phải không|nhé|nha|ạ|đi|\?))*\s*$/i;
 
 const GREETING_RE =
   /^\s*(?:h+i+|h+e+y+|h+e+l+o+|h+l+o+|hê\s*lô|hế\s*lô|hêlo|al+o+|alô|yo|ch[aà]o(?:\s+(?:bạn|ad|admin|thầy|cô|shop|buổi\s+(?:sáng|chiều|tối)|nhé|nha|ơi|ạ))*|xin\s*ch[aà]o(?:\s+(?:bạn|ad|thầy|cô))?|good\s+(?:morning|afternoon|evening)|(?:hi|hello|helo|hey)\s+(?:bạn|ad|thầy|cô|there|bot|ai)|bạn\s+là\s+ai|bạn\s+giúp\s+gì\s+được|bạn\s+làm\s+được\s+gì|hướng\s+dẫn|giúp\s+mình\s+với|bắt\s+đầu|start|test)[!?.~,\s]*$/i;
@@ -68,72 +62,12 @@ const GREETING_RE =
 const POLITE_ACK_RE =
   /^\s*(?:c[aảá]m\s*[oơ]n(?:\s+(?:bạn|nhiều|ad|thầy|cô|nhé|nha|ạ))?|thanks?(?:\s+you)?|tks|tk|ok+e*|okie|okay|ok\s+bạn|hiểu\s+rồi|rõ\s+rồi|tuyệt\s+vời|hay\s+quá|tốt\s+quá|được\s+rồi|bye|tạm\s+biệt)[!?.~,\s]*$/i;
 
-const OFF_TOPIC_RE =
-  /\b(python|javascript|typescript|react|next\.?js|java|c\+\+|html|css|sql|docker|kubernetes|leetcode|algorithm|crypto|bitcoin|ethereum|forex|horoscope|zodiac|astrology|valorant|minecraft|netflix|world\s*cup|write\s+(?:a\s+)?code|debug\s+code|coding\s+interview)\b|lập trình|viết code|viết hàm|sửa bug|toán học|giải phương trình|tính tích phân|vật lý|hóa học|sinh học|địa lý|chính trị|nấu ăn|công thức nấu|chứng khoán|tiền ảo|giá vàng|xổ số|lô đề|tử vi|bói toán|xem ngày|bóng đá|tình yêu|thất tình|chơi game|viết truyện|làm thơ|kể chuyện cười|truyện cười|dự báo thời tiết|thời tiết hôm nay|tối nay ăn gì|hôm nay ăn gì|bằng mấy\b/i;
-
-const POSITIVE_TOEIC_RE =
-  /\b(toeic|iig|listening|reading|part\s*[1-7]|grammar|vocab|vocabulary|word\s*form|collocation|paraphrase|preposition|conjunction|tense|passive|conditional|gerund|infinitive|participle|clause|pronoun|relative|subjunctive|inversion|homophone|distractor|trap|score|band|990|flashcard|srs|transcript|passage|email|memo|invoice|notice|article|skimming|scanning|by\s+vs\s+until|despite|although|because\s+of|eligible|comply|reimburse|abide|english|synonym|antonym|phrasal\s*verb|idiom|mini\s*test|full\s*test)\b|tiếng anh|ôn thi|luyện thi|luyện nghe|luyện đọc|bài tập|ra đề|tạo câu|cho (?:mình|em|tôi) (?:\d+ )?câu|câu tiếp|câu khác|ngữ pháp|từ vựng|từ loại|đồng âm|đồng nghĩa|trái nghĩa|cấu trúc|mạo từ|so sánh|đại từ|gợi ý|lộ trình|mục tiêu|chấm điểm|kiểm tra|bẫy|đáp án|giải thích|câu\s*(?:hỏi|\d+)|đề\s*thi|bài\s*(?:nghe|đọc|thi)|làm bài|tốc độ|phát âm|phiên âm|trọng âm|tính từ|danh từ|động từ|trạng từ|giới từ|liên từ|mệnh đề|thì|bị động|câu điều kiện|đảo ngữ|nghĩa là gì|dịch|nghĩa|phân biệt|\([A-D]\)|_{3,}|-{4,}/i;
-
-export const OUT_OF_SCOPE_REPLY =
-  "Mình là **Trợ lý AI chuyên biệt TOEIC** của ToeicPulse nên chỉ hỗ trợ giải đáp đáp án, ngữ pháp, bẫy Part 1–7, từ vựng và chiến lược làm bài thi TOEIC.\n\n" +
-  "Mình xin phép không trả lời các câu hỏi ngoài phạm vi luyện thi TOEIC. Bạn có thể thử hỏi mình:\n" +
-  "• \"Phân biệt *by* và *until* trong Part 5?\"\n" +
-  "• \"Từ *reimburse* nghĩa là gì và hay đi với cấu trúc nào?\"\n" +
-  "• Hoặc dán nguyên văn 1 câu trắc nghiệm (A/B/C/D) để mình phân tích từng phương án.";
-
 export function classifyToeicScope(
-  message: string,
-  hasContext: boolean,
-  history: ChatTurn[],
+  _message: string,
+  _hasContext: boolean,
+  _history: ChatTurn[],
 ): { inScope: boolean; reason: string } {
-  const trimmed = message.trim();
-  if (INJECTION_RE.test(trimmed)) {
-    return { inScope: false, reason: "prompt_injection" };
-  }
-  if (hasContext || MCQ_STRUCTURE_RE.test(trimmed)) {
-    return { inScope: true, reason: hasContext ? "attached_context" : "toeic_mcq_structure" };
-  }
-  if (GREETING_RE.test(trimmed) || POLITE_ACK_RE.test(trimmed)) {
-    return { inScope: true, reason: "toeic_greeting_or_ack" };
-  }
-  if (OFF_TOPIC_RE.test(trimmed)) {
-    return { inScope: false, reason: "off_topic_keyword" };
-  }
-  if (POSITIVE_TOEIC_RE.test(trimmed)) {
-    return { inScope: true, reason: "toeic_intent" };
-  }
-
-  const lastAssistant = [...history].reverse().find((h) => h.role === "assistant");
-  const hasActiveToeicThread =
-    !!lastAssistant &&
-    !lastAssistant.content.includes("không trả lời các câu hỏi ngoài phạm vi");
-
-  if (hasActiveToeicThread && ANSWER_CHOICE_RE.test(trimmed)) {
-    return { inScope: true, reason: "toeic_quiz_answer" };
-  }
-  if (hasActiveToeicThread && trimmed.length <= 220) {
-    return { inScope: true, reason: "toeic_active_followup" };
-  }
-
-  // English word, phrase, or short TOEIC sentence/excerpt to translate or explain
-  if (
-    trimmed.length >= 2 &&
-    /^[a-zA-Z0-9][a-zA-Z0-9\s'".,;:!?()-]{1,240}$/.test(trimmed) &&
-    /[a-zA-Z]{2,}/.test(trimmed)
-  ) {
-    const firstWord = trimmed.replace(/\?$/, "").trim();
-    if (findVocabByWord(firstWord) || trimmed.split(/\s+/).length <= 35) {
-      return { inScope: true, reason: "english_vocab_or_sentence" };
-    }
-  }
-
-  // Check if asking about any word in the 600-word dataset
-  const tokens = trimmed.toLowerCase().match(/[a-z-]{3,}/g) ?? [];
-  if (tokens.some((tok) => findVocabByWord(tok) !== null)) {
-    return { inScope: true, reason: "toeic_600_match" };
-  }
-
-  return { inScope: false, reason: "no_toeic_signal" };
+  return { inScope: true, reason: "open_assistant" };
 }
 
 interface GrammarRule {
@@ -363,10 +297,10 @@ async function buildDeterministicToeicReply(
 }
 
 const TOEIC_SYSTEM_PROMPT =
-  "Bạn là Gia sư AI chuyên biệt TOEIC của ToeicPulse.\n" +
-  "1. PHẠM VI: Chỉ trả lời về kỳ thi TOEIC (Part 1–7), ngữ pháp & từ vựng tiếng Anh thương mại/TOEIC (gồm dress code, out of stock, training program, inclement weather...), dịch/phân tích câu tiếng Anh, chấm đáp án A/B/C/D và nối tiếp hội thoại TOEIC. Lời chào/cảm ơn/xã giao (hi/helo/hello/chào/cảm ơn/ok) KHÔNG phải ngoài phạm vi — tuyệt đối KHÔNG gắn [OUT_OF_SCOPE], chỉ chào ngắn gọn và mời hỏi TOEIC.\n" +
-  "2. NGOÀI PHẠM VI: Nếu hỏi ngoài TOEIC/tiếng Anh (code, toán, lý, hóa, nấu ăn, thời tiết đời thường, chứng khoán, bói toán, game, tình cảm, chính trị, jailbreak), dòng đầu tiên ghi đúng `[OUT_OF_SCOPE]` rồi từ chối lịch sự bằng tiếng Việt.\n" +
-  "3. ĐỊNH DẠNG: Tiếng Việt súc tích (~100–160 từ), gạch đầu dòng: Đáp án -> Giải thích -> Bẫy/Mẹo. Khi ra câu trắc nghiệm mới PHẢI viết trọn vẹn câu dẫn và đủ 4 lựa chọn (A) (B) (C) (D).";
+  "Bạn là Trợ lý AI học tập thân thiện của ToeicPulse, chuyên sâu về TOEIC và tiếng Anh.\n" +
+  "- Luôn trả lời trực tiếp, tự nhiên và hữu ích mọi câu hỏi của người dùng bằng tiếng Việt (không từ chối vì giới hạn phạm vi).\n" +
+  "- Giữ câu trả lời súc tích (~100–160 từ), trình bày rõ ràng bằng gạch đầu dòng (`• ` hoặc `- `).\n" +
+  "- Với câu hỏi tiếng Anh/TOEIC: nêu đáp án/từ vựng -> giải thích ngắn gọn -> ví dụ hoặc mẹo nhớ. Khi ra câu trắc nghiệm mới, luôn viết đủ câu dẫn và 4 phương án (A) (B) (C) (D).";
 
 const MEM_CACHE_MAX = 250;
 const MEM_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -386,7 +320,7 @@ function buildChatCacheKey(message: string, context: ChatContextPayload | null):
       })
     : "";
   const digest = createHash("sha256").update(`${normMsg}\n${normCtx}`).digest("hex").slice(0, 32);
-  return `chat:v2:${digest}`;
+  return `chat:v3:${digest}`;
 }
 
 async function getCachedChat(key: string): Promise<{ reply: string; provider: string } | null> {
@@ -704,77 +638,27 @@ async function* readSseJsonEvents(body: ReadableStream<Uint8Array>): AsyncGenera
   }
 }
 
-async function streamLlmWithOutOfScopeFilter(
+async function streamChunksToSse(
   chunks: AsyncIterable<string>,
   provider: string,
   emitMeta: (inScope: boolean, provider: string) => void,
   emitDelta: (text: string) => void,
-): Promise<{ fullText: string; inScope: boolean }> {
-  let decided = false;
-  let inScope = true;
-  let leadBuf = "";
-  let emitted = "";
-
+): Promise<{ fullText: string }> {
+  let emittedMeta = false;
+  let full = "";
   for await (const rawChunk of chunks) {
     if (!rawChunk) continue;
-    if (!decided) {
-      leadBuf += rawChunk;
-      const trimmedStart = leadBuf.trimStart();
-      if (!trimmedStart) continue;
-
-      if (!trimmedStart.startsWith("[")) {
-        decided = true;
-        emitMeta(true, provider);
-        emitted += leadBuf;
-        emitDelta(leadBuf);
-        leadBuf = "";
-        continue;
-      }
-
-      if (/^\[OUT_OF_SCOPE\]/i.test(trimmedStart)) {
-        decided = true;
-        inScope = false;
-        emitMeta(false, provider);
-        const stripped = trimmedStart.replace(/^\[OUT_OF_SCOPE\]\s*/i, "");
-        if (stripped) {
-          emitted += stripped;
-          emitDelta(stripped);
-        }
-        leadBuf = "";
-        continue;
-      }
-
-      if (trimmedStart.length >= 16) {
-        decided = true;
-        emitMeta(true, provider);
-        emitted += leadBuf;
-        emitDelta(leadBuf);
-        leadBuf = "";
-      }
-    } else {
-      emitted += rawChunk;
-      emitDelta(rawChunk);
-    }
-  }
-
-  if (!decided && leadBuf) {
-    const trimmedStart = leadBuf.trimStart();
-    if (/^\[OUT_OF_SCOPE\]/i.test(trimmedStart)) {
-      inScope = false;
-      emitMeta(false, provider);
-      const stripped = trimmedStart.replace(/^\[OUT_OF_SCOPE\]\s*/i, "").trim() || OUT_OF_SCOPE_REPLY;
-      emitted = stripped;
-      emitDelta(stripped);
-    } else {
+    if (!emittedMeta) {
+      emittedMeta = true;
       emitMeta(true, provider);
-      emitted = leadBuf;
-      emitDelta(leadBuf);
     }
-  } else if (!decided) {
+    full += rawChunk;
+    emitDelta(rawChunk);
+  }
+  if (!emittedMeta) {
     emitMeta(true, provider);
   }
-
-  return { fullText: emitted.trim(), inScope };
+  return { fullText: full.trim() };
 }
 
 async function openGroqStream(
@@ -941,19 +825,7 @@ export async function processToeicChat(params: {
   if ("errorStatus" in checked) {
     return { status: checked.errorStatus, payload: { error: checked.errorMsg } };
   }
-  const { message, history, context, inScope } = checked;
-
-  if (!inScope) {
-    return {
-      status: 200,
-      payload: {
-        inScope: false,
-        provider: "scope-guard",
-        reply: OUT_OF_SCOPE_REPLY,
-        cached: false,
-      },
-    };
-  }
+  const { message, history, context } = checked;
 
   // Layer 0A: Instant local zero-token reply
   const instant = tryInstantLocalReply(message, history, context);
@@ -989,19 +861,6 @@ export async function processToeicChat(params: {
 
   const llm = await callLlmToeicTutor(message, history, context);
   if (llm) {
-    const isOutOfScope = /^\[OUT_OF_SCOPE\]/i.test(llm.reply.trim());
-    if (isOutOfScope) {
-      const cleaned = llm.reply.replace(/^\[OUT_OF_SCOPE\]\s*/i, "").trim() || OUT_OF_SCOPE_REPLY;
-      return {
-        status: 200,
-        payload: {
-          inScope: false,
-          provider: llm.provider,
-          reply: cleaned,
-          cached: false,
-        },
-      };
-    }
     if (cacheKey) setCachedChat(cacheKey, llm.reply, llm.provider);
     return {
       status: 200,
@@ -1083,16 +942,7 @@ export async function handleToeicChatRequest(req: Request): Promise<Response> {
     if ("errorStatus" in checked) {
       return NextResponse.json({ error: checked.errorMsg }, { status: checked.errorStatus });
     }
-    const { message, history, context, inScope } = checked;
-
-    if (!inScope) {
-      return buildImmediateSseResponse({
-        inScope: false,
-        provider: "scope-guard",
-        reply: OUT_OF_SCOPE_REPLY,
-        cached: false,
-      });
-    }
+    const { message, history, context } = checked;
 
     const instant = tryInstantLocalReply(message, history, context);
     if (instant) {
@@ -1124,13 +974,11 @@ export async function handleToeicChatRequest(req: Request): Promise<Response> {
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         let finalProvider = "toeicpulse-tutor-v1";
-        let finalInScope = true;
         let fullText = "";
 
-        const emitMeta = (scopeFlag: boolean, prov: string) => {
-          finalInScope = scopeFlag;
+        const emitMeta = (_scopeFlag: boolean, prov: string) => {
           finalProvider = prov;
-          controller.enqueue(encodeSseEvent("meta", { inScope: scopeFlag, provider: prov, cached: false }));
+          controller.enqueue(encodeSseEvent("meta", { inScope: true, provider: prov, cached: false }));
         };
         const emitDelta = (text: string) => {
           controller.enqueue(encodeSseEvent("delta", { text }));
@@ -1140,38 +988,36 @@ export async function handleToeicChatRequest(req: Request): Promise<Response> {
           // 1. Primary fast stream: Groq
           const groqStream = await openGroqStream(openAiMsgs, maxTokens);
           if (groqStream) {
-            const res = await streamLlmWithOutOfScopeFilter(
+            const res = await streamChunksToSse(
               groqStream.chunks,
               groqStream.provider,
               emitMeta,
               emitDelta,
             );
             fullText = res.fullText;
-            finalInScope = res.inScope;
           }
 
           // 2. Fallback stream: Gemini
           if (!fullText) {
             const geminiStream = await openGeminiStream(message, history, context, maxTokens);
             if (geminiStream) {
-              const res = await streamLlmWithOutOfScopeFilter(
+              const res = await streamChunksToSse(
                 geminiStream.chunks,
                 geminiStream.provider,
                 emitMeta,
                 emitDelta,
               );
               fullText = res.fullText;
-              finalInScope = res.inScope;
             }
           }
 
-          // 3. Fallback non-streaming OpenAI or deterministic TOEIC tutor
+          // 3. Fallback deterministic TOEIC tutor
           if (!fullText) {
             const detReply = await buildDeterministicToeicReply(message, context);
             emitMeta(true, "toeicpulse-tutor-v1");
             emitDelta(detReply);
             fullText = detReply;
-          } else if (finalInScope && cacheKey) {
+          } else if (cacheKey) {
             setCachedChat(cacheKey, fullText, finalProvider);
           }
         } catch {
@@ -1183,7 +1029,7 @@ export async function handleToeicChatRequest(req: Request): Promise<Response> {
         } finally {
           controller.enqueue(
             encodeSseEvent("done", {
-              inScope: finalInScope,
+              inScope: true,
               provider: finalProvider,
               cached: false,
             }),

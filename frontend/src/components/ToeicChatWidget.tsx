@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
-  MessageSquareText, Send, X, RotateCcw, ShieldCheck, Loader2, ShieldAlert, Sparkles,
+  MessageSquareText, Send, X, RotateCcw, Loader2, Sparkles,
 } from "lucide-react";
 import { useChatStore } from "@/stores/chatStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -28,11 +28,12 @@ const WELCOME_MSG: ChatMessage = {
   role: "assistant",
   inScope: true,
   content:
-    "Chào bạn! Mình là **Trợ lý AI chuyên biệt TOEIC**.\nBạn có thể hỏi đáp án câu Part 1–7, mẹo né bẫy ngữ pháp hoặc tra 600 từ vựng TOEIC. *(Mình chỉ trả lời các nội dung liên quan đến TOEIC.)*",
+    "Chào bạn! Mình là **Trợ lý AI ToeicPulse**.\nBạn có thể hỏi bất kỳ câu hỏi nào về từ vựng, đồng nghĩa, ngữ pháp, đáp án Part 1–7 hoặc nhờ hỗ trợ học tập.",
 };
 
 function renderFormattedText(text: string) {
-  return text.split("\n").map((line, i) => {
+  return text.split("\n").map((rawLine, i) => {
+    const line = rawLine.replace(/^(\s*)[-*]\s+/, "$1• ");
     const parts = line.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
     return (
       <p key={i} className={i > 0 ? "mt-1.5" : undefined}>
@@ -257,8 +258,8 @@ export function ToeicChatWidget() {
               <div className="min-w-0">
                 <div className="truncate text-sm font-extrabold">Trợ lý AI TOEIC</div>
                 <div className="flex items-center gap-1 truncate text-[11px] text-brand-100">
-                  <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>Chỉ giải đáp phạm vi TOEIC</span>
+                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>Gia sư AI hỗ trợ học tập &amp; TOEIC</span>
                 </div>
               </div>
             </div>
@@ -310,16 +311,9 @@ export function ToeicChatWidget() {
                     "max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-2xs",
                     m.role === "user"
                       ? "rounded-br-sm bg-brand-600 text-white"
-                      : m.inScope === false
-                        ? "rounded-bl-sm border border-amber-300 bg-amber-50 text-amber-950"
-                        : "rounded-bl-sm border border-slate-200 bg-white text-slate-700",
+                      : "rounded-bl-sm border border-slate-200 bg-white text-slate-700",
                   )}
                 >
-                  {m.role === "assistant" && m.inScope === false && (
-                    <div className="mb-1.5 flex items-center gap-1 font-bold text-amber-800">
-                      <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> Ngoài phạm vi TOEIC
-                    </div>
-                  )}
                   <div className={m.role === "user" ? "whitespace-pre-wrap" : undefined}>
                     {m.role === "user" ? m.content : renderFormattedText(m.content)}
                     {m.streaming && (
