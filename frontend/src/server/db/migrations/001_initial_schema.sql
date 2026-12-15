@@ -137,3 +137,10 @@ CREATE TABLE IF NOT EXISTS tp_media_assets (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_tp_media_assets_folder ON tp_media_assets (folder, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS tp_lead_crm (
+  user_id BIGINT PRIMARY KEY REFERENCES tp_users(id) ON DELETE CASCADE,
+  lead_status TEXT NOT NULL DEFAULT 'NEW',
+  notes TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

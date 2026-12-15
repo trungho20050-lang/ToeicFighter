@@ -12,6 +12,38 @@ export interface SendOtpResult {
   maskedPhone: string;
   expiresInSec: number;
   cooldownSec: number;
+  channel: "SMS" | "EMAIL_FALLBACK";
+  deliveryTarget: string;
+  provider: string;
+}
+export type LeadStatus = "NEW" | "CONTACTED" | "INTERESTED" | "ENROLLED" | "CLOSED";
+export interface AdminLead {
+  userId: number;
+  fullName: string;
+  email: string;
+  authProvider: "LOCAL" | "GOOGLE";
+  phoneNumber: string | null;
+  phoneLocal: string | null;
+  phoneVerified: boolean;
+  targetScore: number | null;
+  quickTestScore: number | null;
+  quickTestBand: string | null;
+  topWeakPart: string | null;
+  latestExamScore: number | null;
+  attemptsCount: number;
+  leadStatus: LeadStatus;
+  notes: string;
+  updatedAt: string | null;
+}
+export interface AdminLeadsResponse {
+  summary: {
+    totalLeads: number;
+    verifiedPhones: number;
+    completedQuickTest: number;
+    enrolledCount: number;
+  };
+  otpChannel: string;
+  items: AdminLead[];
 }
 export interface AuthResult { accessToken: string; refreshToken: string; user: User }
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight,
+  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, Users, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -103,7 +103,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ...BASE_GROUPS,
       {
         title: "Quản trị",
-        items: [{ href: "/admin/exams", label: "Admin CMS", icon: Settings }],
+        items: [
+          { href: "/admin/leads", label: "Khách hàng (Leads)", icon: Users },
+          { href: "/admin/exams", label: "Admin CMS", icon: Settings },
+        ],
       },
     ];
   }, [user?.role]);

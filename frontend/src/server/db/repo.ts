@@ -138,6 +138,12 @@ const SCHEMA_STATEMENTS: string[] = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
   `CREATE INDEX IF NOT EXISTS idx_tp_media_assets_folder ON tp_media_assets (folder, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS tp_lead_crm (
+    user_id BIGINT PRIMARY KEY REFERENCES tp_users(id) ON DELETE CASCADE,
+    lead_status TEXT NOT NULL DEFAULT 'NEW',
+    notes TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
 ];
 
 let _schemaReady: Promise<void> | null = null;
@@ -669,4 +675,71 @@ export async function dbDeleteMediaAsset(objectKey: string): Promise<void> {
   if (!isDatabaseConfigured()) return;
   await ensureDbSchema();
   await getDbPool().query(`DELETE FROM tp_media_assets WHERE object_key = $1`, [objectKey]);
+}
+
+export type LeadStatus = "NEW" | "CONTACTED" | "INTERESTED" | "ENROLLED" | "CLOSED";
+
+export interface LeadCrmRow {
+  userId: number;
+  leadStatus: LeadStatus;
+  notes: string;
+  updatedAt: string;
+}
+
+const VALID_LEAD_STATUSES = new Set<LeadStatus>(["NEW", "CONTACTED", "INTERESTED", "ENROLLED", "CLOSED"]);
+const memLeadCrmMap = new Map<number, LeadCrmRow>();
+
+function toValidLeadStatus(raw: unknown): LeadStatus {
+  const s = String(raw || "NEW").toUpperCase() as LeadStatus;
+  return VALID_LEAD_STATUSES.has(s) ? s : "NEW";
+}
+
+export async function dbListLeadCrm(): Promise<Map<number, LeadCrmRow>> {
+  if (!isDatabaseConfigured()) return new Map(memLeadCrmMap);
+  await ensureDbSchema();
+  const res = await getDbPool().query(`SELECT user_id, lead_status, notes, updated_at FROM tp_lead_crm`);
+  const map = new Map<number, LeadCrmRow>();
+  for (const r of res.rows) {
+    const row: LeadCrmRow = {
+      userId: Number(r.user_id),
+      leadStatus: toValidLeadStatus(r.lead_status),
+      notes: String(r.notes || ""),
+      updatedAt: new Date(r.updated_at as string | Date).toISOString(),
+    };
+    map.set(row.userId, row);
+  }
+  return map;
+}
+
+export async function dbUpsertLeadCrm(
+  userId: number,
+  leadStatus: LeadStatus,
+  notes: string,
+): Promise<LeadCrmRow> {
+  const cleanStatus = toValidLeadStatus(leadStatus);
+  const cleanNotes = notes.slice(0, 500);
+  const nowIso = new Date().toISOString();
+  if (!isDatabaseConfigured()) {
+    const row: LeadCrmRow = { userId, leadStatus: cleanStatus, notes: cleanNotes, updatedAt: nowIso };
+    memLeadCrmMap.set(userId, row);
+    return row;
+  }
+  await ensureDbSchema();
+  const res = await getDbPool().query(
+    `INSERT INTO tp_lead_crm (user_id, lead_status, notes, updated_at)
+     VALUES ($1, $2, $3, NOW())
+     ON CONFLICT (user_id) DO UPDATE SET
+       lead_status = EXCLUDED.lead_status,
+       notes = EXCLUDED.notes,
+       updated_at = NOW()
+     RETURNING user_id, lead_status, notes, updated_at`,
+    [userId, cleanStatus, cleanNotes],
+  );
+  const r = res.rows[0];
+  return {
+    userId: Number(r.user_id),
+    leadStatus: toValidLeadStatus(r.lead_status),
+    notes: String(r.notes || ""),
+    updatedAt: new Date(r.updated_at as string | Date).toISOString(),
+  };
 }

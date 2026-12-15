@@ -54,6 +54,7 @@ export default function QuickTestPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const qStartRef = useRef(Date.now());
+  const otpInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -103,6 +104,7 @@ export default function QuickTestPage() {
       setOtpSent(res);
       setCooldown(res.cooldownSec);
       setOtpCode("");
+      setTimeout(() => otpInputRef.current?.focus(), 60);
     });
   };
 
@@ -234,19 +236,34 @@ export default function QuickTestPage() {
         </div>
       )}
 
-      {/* STEP 2: Phone Number & SMS OTP Verification Gate */}
+      {/* STEP 2: Phone Number & OTP Verification Gate */}
       {activeStep === 2 && (
         <div className="card space-y-6 p-6 sm:p-8">
           <div className="space-y-1.5">
-            <span className="badge bg-accent-100 text-accent-700">Bước 2 / 3 · Xác thực SMS OTP</span>
+            <span className="badge bg-accent-100 text-accent-700">Bước 2 / 3 · Xác thực SĐT (OTP)</span>
             <h2 className="text-xl font-extrabold text-slate-900">Thêm số điện thoại &amp; nhận mã OTP</h2>
             <p className="text-sm text-slate-600">
-              Nhập số điện thoại Việt Nam của bạn. Hệ thống sẽ gửi tin nhắn SMS chứa mã OTP gồm 6 chữ số (hiệu lực 5 phút) để xác thực trước khi vào bài Test nhanh.
+              Nhập số điện thoại Việt Nam để mở khóa bài Test nhanh và nhận lộ trình tư vấn lộ điểm yếu TOEIC. Hệ thống sẽ gửi mã OTP gồm 6 chữ số (hiệu lực 5 phút) qua SMS hoặc Gmail đăng nhập của bạn.
             </p>
           </div>
 
           <form onSubmit={handleSendOtp} className="space-y-3">
-            <label htmlFor="qt-phone" className="label">Số điện thoại</label>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="qt-phone" className="label mb-0">Số điện thoại</label>
+              {otpSent && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpSent(null);
+                    setOtpCode("");
+                    setErr("");
+                  }}
+                  className="cursor-pointer text-xs font-semibold text-brand-700 hover:underline"
+                >
+                  Đổi số điện thoại
+                </button>
+              )}
+            </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 id="qt-phone"
@@ -254,7 +271,8 @@ export default function QuickTestPage() {
                 inputMode="tel"
                 autoComplete="tel"
                 required
-                className="input font-mono"
+                disabled={!!otpSent}
+                className="input font-mono disabled:bg-slate-50 disabled:text-slate-500"
                 placeholder="0912 345 678 hoặc +84912345678"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -272,14 +290,23 @@ export default function QuickTestPage() {
 
           {otpSent && (
             <div className="space-y-4 border-t border-slate-100 pt-5">
-              <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-3.5 text-sm text-brand-900">
-                Đã gửi mã OTP 6 chữ số tới số <b className="font-mono">{otpSent.maskedPhone}</b> (hiệu lực {Math.floor(otpSent.expiresInSec / 60)} phút). Vui lòng kiểm tra tin nhắn SMS.
+              <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-3.5 text-sm leading-relaxed text-brand-900">
+                {otpSent.channel === "SMS" ? (
+                  <>
+                    Đã gửi tin nhắn SMS chứa mã OTP 6 chữ số tới số <b className="font-mono">{otpSent.maskedPhone}</b> (hiệu lực {Math.floor(otpSent.expiresInSec / 60)} phút). Vui lòng kiểm tra tin nhắn điện thoại.
+                  </>
+                ) : (
+                  <>
+                    Đã gửi mã OTP 6 chữ số để xác thực số <b className="font-mono">{otpSent.maskedPhone}</b> về hộp thư Gmail <b className="font-mono">{otpSent.deliveryTarget}</b> (hiệu lực {Math.floor(otpSent.expiresInSec / 60)} phút). Vui lòng kiểm tra Hộp thư đến hoặc mục Thư rác (Spam).
+                  </>
+                )}
               </div>
 
               <form onSubmit={handleVerifyOtp} className="space-y-3">
                 <label htmlFor="qt-otp" className="label">Nhập mã OTP (6 chữ số)</label>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <input
+                    ref={otpInputRef}
                     id="qt-otp"
                     type="text"
                     inputMode="numeric"

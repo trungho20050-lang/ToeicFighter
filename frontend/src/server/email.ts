@@ -136,20 +136,12 @@ export function buildVerificationEmailHtml(params: {
 </html>`;
 }
 
-export async function sendGoogleLoginOtpEmail(params: {
+async function deliverMail(params: {
   toEmail: string;
-  fullName: string;
-  code: string;
-  siteOrigin: string;
+  subject: string;
+  text: string;
+  html: string;
 }): Promise<{ sent: boolean; provider: string }> {
-  const html = buildVerificationEmailHtml({
-    fullName: params.fullName,
-    code: params.code,
-    siteOrigin: params.siteOrigin,
-  });
-  const subject = `[ToeicPulse] Mã xác nhận đăng nhập: ${params.code}`;
-  const text = `Xin chào ${params.fullName},\n\nMã xác nhận đăng nhập Google của bạn tại ToeicPulse là: ${params.code} (hiệu lực 5 phút).\n\nđây là giáo Viên mà chủ web gấc iu <3`;
-
   // Option 1: Gmail SMTP (GMAIL_USER + GMAIL_APP_PASSWORD)
   const gmailUser = process.env.GMAIL_USER?.trim();
   const gmailPass = process.env.GMAIL_APP_PASSWORD?.trim();
@@ -161,9 +153,9 @@ export async function sendGoogleLoginOtpEmail(params: {
     await transporter.sendMail({
       from: `"ToeicPulse" <${gmailUser}>`,
       to: params.toEmail,
-      subject,
-      text,
-      html,
+      subject: params.subject,
+      text: params.text,
+      html: params.html,
     });
     return { sent: true, provider: "GMAIL_SMTP" };
   }
@@ -178,11 +170,128 @@ export async function sendGoogleLoginOtpEmail(params: {
         Authorization: `Bearer ${resendKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from, to: [params.toEmail], subject, html, text }),
+      body: JSON.stringify({
+        from,
+        to: [params.toEmail],
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      }),
     });
     if (!r.ok) throw new Error(`resend_failed_${r.status}`);
     return { sent: true, provider: "RESEND" };
   }
 
   return { sent: false, provider: "NONE" };
+}
+
+export async function sendGoogleLoginOtpEmail(params: {
+  toEmail: string;
+  fullName: string;
+  code: string;
+  siteOrigin: string;
+}): Promise<{ sent: boolean; provider: string }> {
+  const html = buildVerificationEmailHtml({
+    fullName: params.fullName,
+    code: params.code,
+    siteOrigin: params.siteOrigin,
+  });
+  const subject = `[ToeicPulse] Mã xác nhận đăng nhập: ${params.code}`;
+  const text = `Xin chào ${params.fullName},\n\nMã xác nhận đăng nhập Google của bạn tại ToeicPulse là: ${params.code} (hiệu lực 5 phút).\n\nđây là giáo Viên mà chủ web gấc iu <3`;
+
+  return deliverMail({ toEmail: params.toEmail, subject, text, html });
+}
+
+export function buildPhoneOtpEmailHtml(params: {
+  fullName: string;
+  maskedPhone: string;
+  code: string;
+}): string {
+  const digits = params.code.split("");
+  const safeName = escapeHtml(params.fullName || "bạn");
+  const safePhone = escapeHtml(params.maskedPhone);
+
+  const digitBoxes = digits
+    .map(
+      (d) => `
+      <td align="center" valign="middle" style="padding:0 4px;">
+        <div style="width:42px;height:52px;line-height:52px;border-radius:12px;background:#f0fdfa;border:2px solid #0d9488;font-family:'JetBrains Mono','Courier New',monospace;font-size:24px;font-weight:800;color:#0f766e;text-align:center;">
+          ${escapeHtml(d)}
+        </div>
+      </td>`,
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mã OTP xác thực số điện thoại ToeicPulse</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0f7f6;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f0f7f6;padding:32px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#ffffff;border-radius:24px;overflow:hidden;border:1px solid #d5ebe7;box-shadow:0 12px 32px rgba(15,118,110,0.08);">
+          <tr>
+            <td align="center" style="background:linear-gradient(135deg,#134e4a 0%,#0f766e 55%,#0d9488 100%);padding:28px;">
+              <div style="display:inline-block;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,0.16);color:#ccfbf1;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
+                Xác thực SĐT · Test nhanh TOEIC
+              </div>
+              <h1 style="margin:12px 0 6px;font-size:22px;line-height:1.25;font-weight:800;color:#ffffff;">
+                Mã OTP xác thực số điện thoại
+              </h1>
+              <p style="margin:0;font-size:13.5px;color:#ccfbf1;">
+                Dành cho số <strong style="color:#ffffff;">${safePhone}</strong>
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#334155;">
+                Xin chào <strong style="color:#0f172a;">${safeName}</strong>,
+                <br />
+                Đây là mã OTP gồm <strong>6 chữ số</strong> để xác thực số điện thoại <strong>${safePhone}</strong> và mở khóa bài Test nhanh trình độ TOEIC trên ToeicPulse:
+              </p>
+              <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:20px auto 14px;">
+                <tr>
+                  ${digitBoxes}
+                </tr>
+              </table>
+              <p style="margin:0;text-align:center;font-size:12.5px;color:#64748b;">
+                Mã có hiệu lực trong <strong style="color:#ea580c;">5 phút</strong> · Không chia sẻ mã này cho người khác.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 24px;">
+              <p style="margin:0;font-size:12px;line-height:1.6;color:#64748b;">
+                © ToeicPulse · Nền tảng luyện thi TOEIC Weakness-First
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+export async function sendPhoneVerificationOtpEmail(params: {
+  toEmail: string;
+  fullName: string;
+  maskedPhone: string;
+  code: string;
+}): Promise<{ sent: boolean; provider: string }> {
+  const html = buildPhoneOtpEmailHtml({
+    fullName: params.fullName,
+    maskedPhone: params.maskedPhone,
+    code: params.code,
+  });
+  const subject = `[ToeicPulse] Mã OTP xác thực SĐT (${params.maskedPhone}): ${params.code}`;
+  const text = `Xin chào ${params.fullName},\n\nMã OTP 6 chữ số để xác thực số điện thoại ${params.maskedPhone} trên ToeicPulse là: ${params.code} (hiệu lực 5 phút).`;
+
+  return deliverMail({ toEmail: params.toEmail, subject, text, html });
 }

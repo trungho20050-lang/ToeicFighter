@@ -277,6 +277,16 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
         : process.env.OPENAI_API_KEY?.trim()
           ? "openai"
           : "rules";
+    const otpChannel =
+      process.env.ESMS_API_KEY?.trim() && process.env.ESMS_SECRET_KEY?.trim()
+        ? "esms"
+        : process.env.SPEEDSMS_ACCESS_TOKEN?.trim()
+          ? "speedsms"
+          : process.env.TWILIO_ACCOUNT_SID?.trim() && process.env.TWILIO_AUTH_TOKEN?.trim() && process.env.TWILIO_FROM?.trim()
+            ? "twilio"
+            : (process.env.GMAIL_USER?.trim() && process.env.GMAIL_APP_PASSWORD?.trim()) || process.env.RESEND_API_KEY?.trim()
+              ? "email-fallback"
+              : "none";
     return json({
       status: "ok",
       runtime: "nextjs-vercel",
@@ -287,6 +297,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       aiBackup: process.env.GROQ_API_KEY?.trim() ? "groq" : null,
       geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
       groqModel: process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b",
+      otpChannel,
     });
   }
 
