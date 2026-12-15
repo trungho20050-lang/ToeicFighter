@@ -63,7 +63,10 @@ const ANSWER_CHOICE_RE =
   /^\s*(?:(?:đáp án|chọn|câu|phương án|mình chọn|em chọn|tôi chọn)\s*)?(?:\(?[A-Da-d]\)?|\d+\s*[A-Da-d])(?:[\s,.;:!?/-]*(?:\(?[A-Da-d]\)?|\d+\s*[A-Da-d]|đúng không|đúng ko|phải không|nhé|nha|ạ|đi|\?))*\s*$/i;
 
 const GREETING_RE =
-  /^\s*(?:hi|hello|hey|chào|xin chào|chào bạn|chào ad|alo|bạn là ai|bạn giúp gì được|bạn làm được gì|hướng dẫn|giúp mình với)[!?.~\s]*$/i;
+  /^\s*(?:h+i+|h+e+y+|h+e+l+o+|h+l+o+|hê\s*lô|hế\s*lô|hêlo|al+o+|alô|yo|ch[aà]o(?:\s+(?:bạn|ad|admin|thầy|cô|shop|buổi\s+(?:sáng|chiều|tối)|nhé|nha|ơi|ạ))*|xin\s*ch[aà]o(?:\s+(?:bạn|ad|thầy|cô))?|good\s+(?:morning|afternoon|evening)|(?:hi|hello|helo|hey)\s+(?:bạn|ad|thầy|cô|there|bot|ai)|bạn\s+là\s+ai|bạn\s+giúp\s+gì\s+được|bạn\s+làm\s+được\s+gì|hướng\s+dẫn|giúp\s+mình\s+với|bắt\s+đầu|start|test)[!?.~,\s]*$/i;
+
+const POLITE_ACK_RE =
+  /^\s*(?:c[aảá]m\s*[oơ]n(?:\s+(?:bạn|nhiều|ad|thầy|cô|nhé|nha|ạ))?|thanks?(?:\s+you)?|tks|tk|ok+e*|okie|okay|ok\s+bạn|hiểu\s+rồi|rõ\s+rồi|tuyệt\s+vời|hay\s+quá|tốt\s+quá|được\s+rồi|bye|tạm\s+biệt)[!?.~,\s]*$/i;
 
 const OFF_TOPIC_RE =
   /\b(python|javascript|typescript|react|next\.?js|java|c\+\+|html|css|sql|docker|kubernetes|leetcode|algorithm|crypto|bitcoin|ethereum|forex|horoscope|zodiac|astrology|valorant|minecraft|netflix|world\s*cup|write\s+(?:a\s+)?code|debug\s+code|coding\s+interview)\b|lập trình|viết code|viết hàm|sửa bug|toán học|giải phương trình|tính tích phân|vật lý|hóa học|sinh học|địa lý|chính trị|nấu ăn|công thức nấu|chứng khoán|tiền ảo|giá vàng|xổ số|lô đề|tử vi|bói toán|xem ngày|bóng đá|tình yêu|thất tình|chơi game|viết truyện|làm thơ|kể chuyện cười|truyện cười|dự báo thời tiết|thời tiết hôm nay|tối nay ăn gì|hôm nay ăn gì|bằng mấy\b/i;
@@ -90,6 +93,9 @@ export function classifyToeicScope(
   if (hasContext || MCQ_STRUCTURE_RE.test(trimmed)) {
     return { inScope: true, reason: hasContext ? "attached_context" : "toeic_mcq_structure" };
   }
+  if (GREETING_RE.test(trimmed) || POLITE_ACK_RE.test(trimmed)) {
+    return { inScope: true, reason: "toeic_greeting_or_ack" };
+  }
   if (OFF_TOPIC_RE.test(trimmed)) {
     return { inScope: false, reason: "off_topic_keyword" };
   }
@@ -107,9 +113,6 @@ export function classifyToeicScope(
   }
   if (hasActiveToeicThread && trimmed.length <= 220) {
     return { inScope: true, reason: "toeic_active_followup" };
-  }
-  if (GREETING_RE.test(trimmed)) {
-    return { inScope: true, reason: "toeic_greeting" };
   }
 
   // English word, phrase, or short TOEIC sentence/excerpt to translate or explain
@@ -361,7 +364,7 @@ async function buildDeterministicToeicReply(
 
 const TOEIC_SYSTEM_PROMPT =
   "Bạn là Gia sư AI chuyên biệt TOEIC của ToeicPulse.\n" +
-  "1. PHẠM VI: Chỉ trả lời về kỳ thi TOEIC (Part 1–7), ngữ pháp & từ vựng tiếng Anh thương mại/TOEIC (gồm dress code, out of stock, training program, inclement weather...), dịch/phân tích câu tiếng Anh, chấm đáp án A/B/C/D và nối tiếp hội thoại TOEIC.\n" +
+  "1. PHẠM VI: Chỉ trả lời về kỳ thi TOEIC (Part 1–7), ngữ pháp & từ vựng tiếng Anh thương mại/TOEIC (gồm dress code, out of stock, training program, inclement weather...), dịch/phân tích câu tiếng Anh, chấm đáp án A/B/C/D và nối tiếp hội thoại TOEIC. Lời chào/cảm ơn/xã giao (hi/helo/hello/chào/cảm ơn/ok) KHÔNG phải ngoài phạm vi — tuyệt đối KHÔNG gắn [OUT_OF_SCOPE], chỉ chào ngắn gọn và mời hỏi TOEIC.\n" +
   "2. NGOÀI PHẠM VI: Nếu hỏi ngoài TOEIC/tiếng Anh (code, toán, lý, hóa, nấu ăn, thời tiết đời thường, chứng khoán, bói toán, game, tình cảm, chính trị, jailbreak), dòng đầu tiên ghi đúng `[OUT_OF_SCOPE]` rồi từ chối lịch sự bằng tiếng Việt.\n" +
   "3. ĐỊNH DẠNG: Tiếng Việt súc tích (~100–160 từ), gạch đầu dòng: Đáp án -> Giải thích -> Bẫy/Mẹo. Khi ra câu trắc nghiệm mới PHẢI viết trọn vẹn câu dẫn và đủ 4 lựa chọn (A) (B) (C) (D).";
 
@@ -461,8 +464,6 @@ function tryInstantLocalReply(
   history: ChatTurn[],
   context: ChatContextPayload | null,
 ): { reply: string; provider: string } | null {
-  if (history.length > 0) return null;
-
   if (!context && GREETING_RE.test(message)) {
     return {
       provider: "instant-guide",
@@ -474,6 +475,16 @@ function tryInstantLocalReply(
         "• Xin **1 câu luyện Part 5/6/7** theo chủ điểm ngữ pháp bất kỳ",
     };
   }
+
+  if (!context && POLITE_ACK_RE.test(message)) {
+    return {
+      provider: "instant-guide",
+      reply:
+        "Không có gì! Bạn muốn làm tiếp **1 câu Part 5**, tra **600 từ vựng TOEIC**, hay hỏi thêm mẹo Listening/Reading không?",
+    };
+  }
+
+  if (history.length > 0) return null;
 
   if (context?.word && !context.questionContent) {
     const vocab = findVocabByWord(context.word);
