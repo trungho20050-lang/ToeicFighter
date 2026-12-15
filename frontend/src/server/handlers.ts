@@ -272,9 +272,11 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     const dbOk = dbConfigured ? await pingDatabase() : false;
     const aiProvider = process.env.GEMINI_API_KEY?.trim()
       ? "gemini"
-      : process.env.OPENAI_API_KEY?.trim()
-        ? "openai"
-        : "rules";
+      : process.env.GROQ_API_KEY?.trim()
+        ? "groq"
+        : process.env.OPENAI_API_KEY?.trim()
+          ? "openai"
+          : "rules";
     return json({
       status: "ok",
       runtime: "nextjs-vercel",
@@ -282,7 +284,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       databaseConnected: dbOk,
       storage: isR2Configured() ? "cloudflare-r2" : "local",
       ai: aiProvider,
-      geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+      geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
     });
   }
 

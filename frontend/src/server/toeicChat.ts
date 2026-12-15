@@ -354,8 +354,10 @@ async function callLlmToeicTutor(
 
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   if (geminiKey) {
-    const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-    const models = primaryModel === "gemini-2.0-flash" ? [primaryModel] : [primaryModel, "gemini-2.0-flash"];
+    const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+    const models = Array.from(
+      new Set([primaryModel, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]),
+    );
     const contents = [
       ...history.slice(-6).map((h) => ({
         role: h.role === "assistant" ? "model" : "user",
@@ -366,10 +368,13 @@ async function callLlmToeicTutor(
     for (const model of models) {
       try {
         const r = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": geminiKey,
+            },
             signal: AbortSignal.timeout(12_000),
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -382,8 +387,39 @@ async function callLlmToeicTutor(
         const d = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
         const text = d.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
         if (text) return { reply: text, provider: model };
-      } catch { /* try fallback model */ }
+      } catch { /* try next model */ }
     }
+  }
+
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (groqKey) {
+    const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+    try {
+      const messages = [
+        { role: "system", content: systemPrompt },
+        ...history.slice(-6).map((h) => ({ role: h.role, content: h.content })),
+        { role: "user", content: `${message}${ctxBlock}` },
+      ];
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${groqKey}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(12_000),
+        body: JSON.stringify({
+          model: groqModel,
+          messages,
+          temperature: 0.2,
+          max_tokens: 650,
+        }),
+      });
+      if (r.ok) {
+        const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+        const text = d.choices?.[0]?.message?.content?.trim();
+        if (text) return { reply: text, provider: `groq:${groqModel}` };
+      }
+    } catch { /* fall through */ }
   }
 
   const openaiKey = process.env.OPENAI_API_KEY?.trim();

@@ -155,20 +155,26 @@ export async function explainMistake(params: {
   const chosenText = optText(params.chosenOption);
   const correctText = optText(params.correctOption);
 
-  // Live Gemini call if GEMINI_API_KEY is configured on Vercel
+  // Live Gemini free-tier cascade (uses x-goog-api-key header, auto-rotates across Flash Lite models)
   const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const prompt = `Chuyên gia TOEIC 990 phân tích ngắn gọn tiếng Việt. Part ${params.partNumber}. Câu: ${params.content}. Đúng: ${params.correctOption} (${correctText}). Chọn sai: ${params.chosenOption} (${chosenText}). Gợi ý: ${params.explanationBase}. Trả JSON: {trap_type,trap_name_vi,why_wrong_vi,keyword_evidence,correct_reasoning_vi,pro_tip_vi}.`;
+
   if (apiKey) {
-    const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-    const models = primaryModel === "gemini-2.0-flash" ? [primaryModel] : [primaryModel, "gemini-2.0-flash"];
-    const prompt = `Chuyên gia TOEIC 990 phân tích ngắn gọn tiếng Việt. Part ${params.partNumber}. Câu: ${params.content}. Đúng: ${params.correctOption} (${correctText}). Chọn sai: ${params.chosenOption} (${chosenText}). Gợi ý: ${params.explanationBase}. Trả JSON: {trap_type,trap_name_vi,why_wrong_vi,keyword_evidence,correct_reasoning_vi,pro_tip_vi}.`;
+    const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+    const models = Array.from(
+      new Set([primaryModel, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]),
+    );
 
     for (const model of models) {
       try {
         const r = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
             signal: AbortSignal.timeout(12_000),
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
@@ -191,8 +197,47 @@ export async function explainMistake(params: {
             modelUsed: model,
           };
         }
-      } catch { /* try next model or deterministic fallback */ }
+      } catch { /* try next model or Groq fallback */ }
     }
+  }
+
+  // Secondary free-tier fallback: Groq (Llama 3.3 70B) when GEMINI hits quota or is unset
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (groqKey) {
+    const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${groqKey}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(12_000),
+        body: JSON.stringify({
+          model: groqModel,
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" },
+          temperature: 0.2,
+          max_tokens: 550,
+        }),
+      });
+      if (r.ok) {
+        const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+        const txt = d.choices?.[0]?.message?.content;
+        if (txt) {
+          const p = JSON.parse(txt) as Record<string, unknown>;
+          return {
+            trapType: String(p.trap_type || trapType),
+            trapNameVi: String(p.trap_name_vi || trapNameVi),
+            whyWrongVi: String(p.why_wrong_vi || ""),
+            keywordEvidence: Array.isArray(p.keyword_evidence) ? p.keyword_evidence.map(String) : [],
+            correctReasoningVi: String(p.correct_reasoning_vi || params.explanationBase),
+            proTipVi: String(p.pro_tip_vi || ""),
+            modelUsed: `groq:${groqModel}`,
+          };
+        }
+      }
+    } catch { /* fall through to deterministic rules */ }
   }
 
   const whyWrongVi = !params.chosenOption
