@@ -1,7 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  MessageSquareText, Send, X, RotateCcw, Loader2, Sparkles,
+  MessageSquareText, Send, X, RotateCcw, Loader2, Sparkles, Lock, LogIn,
 } from "lucide-react";
 import { useChatStore } from "@/stores/chatStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -28,7 +29,7 @@ const WELCOME_MSG: ChatMessage = {
   role: "assistant",
   inScope: true,
   content:
-    "Chào bạn! Mình là **Trợ lý AI ToeicPulse**.\nBạn có thể hỏi bất kỳ câu hỏi nào về từ vựng, đồng nghĩa, ngữ pháp, đáp án Part 1–7 hoặc nhờ hỗ trợ học tập.",
+    "Chào bạn! Mình là **Trợ lý AI học Tiếng Anh** của ToeicPulse.\nBạn có thể hỏi bất kỳ điều gì về từ vựng, từ đồng nghĩa, dịch câu, ngữ pháp hoặc luyện thi TOEIC Part 1–7 nhé!",
 };
 
 function renderFormattedText(text: string) {
@@ -61,11 +62,19 @@ function renderFormattedText(text: string) {
 export function ToeicChatWidget() {
   const { open, draft, context, pendingAutoSend, setOpen, setDraft, clearContext, consumePendingSend } = useChatStore();
   const token = useAuthStore((s) => s.accessToken);
+  const user = useAuthStore((s) => s.user);
+  const hydrated = useAuthStore((s) => s.hydrated);
+  const isLoggedIn = Boolean(token && user);
+  const [authRequired, setAuthRequired] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (isLoggedIn) setAuthRequired(false);
+  }, [isLoggedIn]);
 
   useEffect(() => {
     if (open) {
@@ -196,8 +205,12 @@ export function ToeicChatWidget() {
           reply?: string;
           inScope?: boolean;
           error?: string;
+          requiresAuth?: boolean;
         };
-        if (!res.ok) {
+        if (res.status === 401 || data.requiresAuth) {
+          setAuthRequired(true);
+          setError("");
+        } else if (!res.ok) {
           setError(data.error || "Không thể gửi tin nhắn lúc này.");
         } else {
           setMessages((prev) => [
@@ -219,13 +232,13 @@ export function ToeicChatWidget() {
   };
 
   useEffect(() => {
-    if (open && pendingAutoSend && draft.trim() && !loading) {
+    if (open && isLoggedIn && pendingAutoSend && draft.trim() && !loading) {
       consumePendingSend();
       void sendMessage(draft);
       setDraft("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, pendingAutoSend]);
+  }, [open, isLoggedIn, pendingAutoSend]);
 
   const resetChat = () => {
     setMessages([WELCOME_MSG]);
@@ -259,20 +272,26 @@ export function ToeicChatWidget() {
                 <div className="truncate text-sm font-extrabold">Trợ lý AI TOEIC</div>
                 <div className="flex items-center gap-1 truncate text-[11px] text-brand-100">
                   <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>Gia sư AI hỗ trợ học tập &amp; TOEIC</span>
+                  <span>
+                    {hydrated && (!isLoggedIn || authRequired)
+                      ? "Đăng nhập để sử dụng Trợ lý AI"
+                      : "Gia sư AI học Tiếng Anh & TOEIC"}
+                  </span>
                 </div>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={resetChat}
-                aria-label="Bắt đầu hội thoại mới"
-                title="Làm mới đoạn chat"
-                className="cursor-pointer rounded-lg p-1.5 text-brand-100 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              </button>
+              {isLoggedIn && !authRequired && (
+                <button
+                  type="button"
+                  onClick={resetChat}
+                  aria-label="Bắt đầu hội thoại mới"
+                  title="Làm mới đoạn chat"
+                  className="cursor-pointer rounded-lg p-1.5 text-brand-100 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -284,118 +303,156 @@ export function ToeicChatWidget() {
             </div>
           </div>
 
-          {/* Attached Question / Word Context */}
-          {context && (
-            <div className="flex items-center justify-between gap-2 border-b border-brand-100 bg-brand-50 px-3.5 py-2 text-xs text-brand-900">
-              <span className="truncate font-semibold">
-                {context.word
-                  ? `Đang hỏi từ: ${context.word}`
-                  : `Đang hỏi câu Part ${context.partNumber ?? "TOEIC"}`}
-              </span>
-              <button
-                type="button"
-                onClick={clearContext}
-                className="cursor-pointer font-semibold text-brand-700 hover:underline"
-              >
-                Gỡ ngữ cảnh
-              </button>
-            </div>
-          )}
-
-          {/* Message Feed */}
-          <div className="flex-1 space-y-3 overflow-y-auto bg-[var(--color-canvas)] p-3.5 text-xs leading-relaxed">
-            {messages.map((m) => (
-              <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-                <div
-                  className={cn(
-                    "max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-2xs",
-                    m.role === "user"
-                      ? "rounded-br-sm bg-brand-600 text-white"
-                      : "rounded-bl-sm border border-slate-200 bg-white text-slate-700",
-                  )}
+          {hydrated && (!isLoggedIn || authRequired) ? (
+            <div className="flex flex-1 flex-col items-center justify-center bg-[var(--color-canvas)] p-6 text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
+                <Lock className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                Đăng nhập để trò chuyện với Trợ lý AI
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                Tài khoản khách (Guest) cần đăng nhập miễn phí để hỏi bài, tra từ vựng và bảo vệ tốc độ hệ thống cho học viên.
+              </p>
+              <ul className="mt-4 w-full space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-left text-xs text-slate-700">
+                <li>• Tra từ vựng, từ đồng nghĩa &amp; dịch câu Tiếng Anh</li>
+                <li>• Chấm đáp án &amp; giải thích bẫy TOEIC Part 1–7</li>
+                <li>• Đăng nhập nhanh bằng Google hoặc Email miễn phí</li>
+              </ul>
+              <div className="mt-5 flex w-full flex-col gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className="btn-primary w-full justify-center"
                 >
-                  <div className={m.role === "user" ? "whitespace-pre-wrap" : undefined}>
-                    {m.role === "user" ? m.content : renderFormattedText(m.content)}
-                    {m.streaming && (
-                      <span
-                        aria-hidden="true"
-                        className="ml-0.5 inline-block h-3 w-1.5 animate-pulse rounded-xs bg-brand-500 align-middle"
-                      />
-                    )}
-                  </div>
-                </div>
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  Đăng nhập ngay
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={() => setOpen(false)}
+                  className="btn-outline w-full justify-center"
+                >
+                  Tạo tài khoản miễn phí
+                </Link>
               </div>
-            ))}
-
-            {messages.length === 1 && !loading && (
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
-                  <Sparkles className="h-3 w-3 text-accent-600" aria-hidden="true" /> Gợi ý câu hỏi nhanh:
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {STARTER_PROMPTS.map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => void sendMessage(p)}
-                      className="cursor-pointer rounded-xl border border-brand-200 bg-white px-2.5 py-1.5 text-left text-[11px] font-semibold text-brand-700 transition hover:bg-brand-50"
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {loading && !messages.some((m) => m.streaming && m.content.length > 0) && (
-              <div className="flex justify-start">
-                <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-600" aria-hidden="true" />
-                  Đang phân tích TOEIC…
-                </div>
-              </div>
-            )}
-            <div ref={endRef} />
-          </div>
-
-          {error && (
-            <div role="alert" className="border-t border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700">
-              {error}
             </div>
-          )}
+          ) : (
+            <>
+              {/* Attached Question / Word Context */}
+              {context && (
+                <div className="flex items-center justify-between gap-2 border-b border-brand-100 bg-brand-50 px-3.5 py-2 text-xs text-brand-900">
+                  <span className="truncate font-semibold">
+                    {context.word
+                      ? `Đang hỏi từ: ${context.word}`
+                      : `Đang hỏi câu Part ${context.partNumber ?? "TOEIC"}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearContext}
+                    className="cursor-pointer font-semibold text-brand-700 hover:underline"
+                  >
+                    Gỡ ngữ cảnh
+                  </button>
+                </div>
+              )}
 
-          {/* Input Form */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendMessage();
-            }}
-            className="flex items-end gap-2 border-t border-slate-200 bg-white p-3"
-          >
-            <textarea
-              ref={inputRef}
-              rows={2}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+              {/* Message Feed */}
+              <div className="flex-1 space-y-3 overflow-y-auto bg-[var(--color-canvas)] p-3.5 text-xs leading-relaxed">
+                {messages.map((m) => (
+                  <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+                    <div
+                      className={cn(
+                        "max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-2xs",
+                        m.role === "user"
+                          ? "rounded-br-sm bg-brand-600 text-white"
+                          : "rounded-bl-sm border border-slate-200 bg-white text-slate-700",
+                      )}
+                    >
+                      <div className={m.role === "user" ? "whitespace-pre-wrap" : undefined}>
+                        {m.role === "user" ? m.content : renderFormattedText(m.content)}
+                        {m.streaming && (
+                          <span
+                            aria-hidden="true"
+                            className="ml-0.5 inline-block h-3 w-1.5 animate-pulse rounded-xs bg-brand-500 align-middle"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {messages.length === 1 && !loading && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                      <Sparkles className="h-3 w-3 text-accent-600" aria-hidden="true" /> Gợi ý câu hỏi nhanh:
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {STARTER_PROMPTS.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => void sendMessage(p)}
+                          className="cursor-pointer rounded-xl border border-brand-200 bg-white px-2.5 py-1.5 text-left text-[11px] font-semibold text-brand-700 transition hover:bg-brand-50"
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {loading && !messages.some((m) => m.streaming && m.content.length > 0) && (
+                  <div className="flex justify-start">
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-600" aria-hidden="true" />
+                      Đang phân tích…
+                    </div>
+                  </div>
+                )}
+                <div ref={endRef} />
+              </div>
+
+              {error && (
+                <div role="alert" className="border-t border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700">
+                  {error}
+                </div>
+              )}
+
+              {/* Input Form */}
+              <form
+                onSubmit={(e) => {
                   e.preventDefault();
                   void sendMessage();
-                }
-              }}
-              placeholder="Hỏi đáp án TOEIC, từ vựng, bẫy Part 1–7..."
-              aria-label="Nhập câu hỏi TOEIC"
-              className="input min-h-[44px] flex-1 resize-none py-2 text-xs"
-            />
-            <button
-              type="submit"
-              disabled={!draft.trim() || loading}
-              aria-label="Gửi câu hỏi"
-              className="btn-primary h-10 shrink-0 px-3"
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </form>
+                }}
+                className="flex items-end gap-2 border-t border-slate-200 bg-white p-3"
+              >
+                <textarea
+                  ref={inputRef}
+                  rows={2}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void sendMessage();
+                    }
+                  }}
+                  placeholder="Hỏi từ vựng, đồng nghĩa, dịch câu hoặc TOEIC Part 1–7..."
+                  aria-label="Nhập câu hỏi học Tiếng Anh"
+                  className="input min-h-[44px] flex-1 resize-none py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={!draft.trim() || loading}
+                  aria-label="Gửi câu hỏi"
+                  className="btn-primary h-10 shrink-0 px-3"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </form>
+            </>
+          )}
         </section>
       )}
     </div>

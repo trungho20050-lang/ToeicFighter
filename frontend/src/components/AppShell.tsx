@@ -55,6 +55,7 @@ const BASE_GROUPS: NavGroup[] = [
 
 const PUBLIC = ["/", "/login", "/register", "/auth/callback", "/auth/verify-email"];
 const PUBLIC_OR_AUTH = ["/quick-test", "/vocabulary"];
+const HIDE_CHAT_ROUTES = ["/login", "/register", "/auth/callback", "/auth/verify-email", "/quick-test", "/placement"];
 
 function getInitials(name?: string | null, email?: string | null): string {
   const src = (name || email || "U").trim();
@@ -76,6 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isPublic = PUBLIC.includes(pathname);
   const isFlexible = PUBLIC_OR_AUTH.includes(pathname);
   const focus = pathname.startsWith("/exam/");
+  const hideChat = focus || HIDE_CHAT_ROUTES.includes(pathname);
 
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
@@ -124,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
-        <ToeicChatWidget />
+        {!hideChat && <ToeicChatWidget />}
       </>
     );
   }
@@ -145,7 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <SiteFooter variant="full" />
-        <ToeicChatWidget />
+        {!hideChat && <ToeicChatWidget />}
       </div>
     );
   }
@@ -372,7 +374,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SiteFooter variant="compact" />
       </div>
 
-      <ToeicChatWidget />
+      {!hideChat && <ToeicChatWidget />}
     </div>
   );
 }
