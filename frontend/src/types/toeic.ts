@@ -10,6 +10,55 @@ export interface User {
   authProvider?: "LOCAL" | "GOOGLE";
   phoneNumber?: string | null;
   phoneVerified?: boolean;
+  profileCompleted?: boolean;
+  currentLevel?: string | null;
+  lastActiveAt?: string | null;
+  createdAt?: string | null;
+}
+export type AdminUserActivityStatus = "ONLINE" | "ACTIVE_TODAY" | "RECENT" | "INACTIVE";
+export interface AdminUserItem {
+  userId: number;
+  fullName: string;
+  email: string;
+  role: Role;
+  tier: "FREE" | "PRO";
+  authProvider: "LOCAL" | "GOOGLE";
+  profileCompleted: boolean;
+  phoneNumber: string | null;
+  phoneLocal: string | null;
+  phoneVerified: boolean;
+  currentLevel: string | null;
+  targetScore: number | null;
+  examDate: string | null;
+  activityStatus: AdminUserActivityStatus;
+  lastActiveAt: string | null;
+  lastStudyDate: string | null;
+  createdAt: string | null;
+  streakDays: number;
+  studiedToday: boolean;
+  dailySprintDoneToday: boolean;
+  quickTestScore: number | null;
+  quickTestListen: number | null;
+  quickTestRead: number | null;
+  quickTestBand: string | null;
+  completedExamsCount: number;
+  latestExamScore: number | null;
+  flashcardsTotal: number;
+  flashcardsMastered: number;
+  mistakesTotal: number;
+  mistakesMastered: number;
+  progressPercent: number;
+  progressStage: string;
+}
+export interface AdminUsersResponse {
+  summary: {
+    totalUsers: number;
+    onlineNow: number;
+    activeToday: number;
+    completedQuickTest: number;
+    proUsers: number;
+  };
+  items: AdminUserItem[];
 }
 export interface SendOtpResult {
   maskedPhone: string;

@@ -37,12 +37,22 @@ function VerifyEmailInner() {
     setErr("");
     setInfo("");
     try {
-      const res = await api.post<AuthResult & { next?: string }>("/auth/email-otp/verify", {
-        pendingToken,
-        code,
-      });
+      const res = await api.post<AuthResult & { next?: string; needsProfileCompletion?: boolean }>(
+        "/auth/email-otp/verify",
+        { pendingToken, code },
+      );
       useAuthStore.getState().setSession(res.accessToken, res.refreshToken, res.user);
-      router.replace(res.next || nextPath);
+      const targetNext = res.next || nextPath;
+      const mustCompleteProfile =
+        res.needsProfileCompletion ||
+        (res.user.authProvider === "GOOGLE" &&
+          res.user.profileCompleted === false &&
+          res.user.role !== "ADMIN");
+      if (mustCompleteProfile) {
+        router.replace(`/auth/complete-profile?next=${encodeURIComponent(targetNext)}`);
+      } else {
+        router.replace(targetNext);
+      }
     } catch (e2) {
       setErr(errMsg(e2));
       setBusy(false);

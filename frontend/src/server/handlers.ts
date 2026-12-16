@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { TOEIC_600_WORDS } from "@/data/toeic600";
+import { normalizeVietnamPhone } from "./crypto";
 import {
   applySm2, calcListening, calcReading, calcTotal, diagnosePlacement, explainMistake,
   lookupVocab, PACE_BENCHMARK_SEC, PART_LABELS_VI, TRAP_NAMES_VI, updateIrtTheta,
@@ -22,6 +23,7 @@ import {
   persistUser,
   removeExam,
   removeFlashcard,
+  touchUserActivity,
   toUserDto,
   updateStreak,
   type RawExamJson,
@@ -318,7 +320,63 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
   if (!user) return json({ error: "Chưa đăng nhập." }, 401);
 
   // ---------- Users ----------
-  if (method === "GET" && path === "/users/me") return json(toUserDto(user));
+  if (method === "GET" && path === "/users/me") {
+    if (touchUserActivity(user)) await persistUser(user);
+    return json(toUserDto(user));
+  }
+  if (method === "PUT" && path === "/users/me/profile") {
+    const b = (await req.json().catch(() => ({}))) as {
+      fullName?: string;
+      phoneNumber?: string | null;
+      currentLevel?: string | null;
+      targetScore?: number | null;
+      examDate?: string | null;
+    };
+    const fullName = typeof b.fullName === "string" ? b.fullName.trim() : user.fullName;
+    if (fullName.length < 2 || fullName.length > 80) {
+      return json({ error: "Họ và tên phải từ 2 đến 80 ký tự." }, 422);
+    }
+    const rawPhone = typeof b.phoneNumber === "string" ? b.phoneNumber.trim() : "";
+    let normalizedPhone: string | null = user.phoneNumber;
+    if (rawPhone) {
+      const parsed = normalizeVietnamPhone(rawPhone);
+      if (!parsed) {
+        return json({ error: "Số điện thoại Việt Nam chưa đúng định dạng (ví dụ: 0912345678)." }, 422);
+      }
+      normalizedPhone = parsed;
+    } else if (user.authProvider === "GOOGLE" && !user.phoneNumber) {
+      return json({ error: "Vui lòng nhập số điện thoại liên hệ để hoàn tất hồ sơ." }, 422);
+    } else if (b.phoneNumber === null || b.phoneNumber === "") {
+      if (user.authProvider === "GOOGLE") {
+        return json({ error: "Tài khoản Google cần số điện thoại liên hệ." }, 422);
+      }
+      normalizedPhone = null;
+    }
+
+    if (normalizedPhone !== user.phoneNumber) {
+      user.phoneVerified = false;
+    }
+    user.fullName = fullName;
+    user.phoneNumber = normalizedPhone;
+    if (b.currentLevel !== undefined) {
+      const lvl = typeof b.currentLevel === "string" ? b.currentLevel.trim().slice(0, 60) : "";
+      user.currentLevel = lvl || null;
+    }
+    if (b.targetScore !== undefined && b.targetScore !== null) {
+      const n = Number(b.targetScore);
+      if (Number.isFinite(n)) {
+        user.targetScore = Math.round(Math.max(250, Math.min(990, n)) / 5) * 5;
+      }
+    }
+    if (b.examDate !== undefined) {
+      const rawDate = typeof b.examDate === "string" ? b.examDate.trim() : "";
+      user.examDate = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : null;
+    }
+    user.profileCompleted = true;
+    user.lastActiveAt = new Date().toISOString();
+    await persistUser(user);
+    return json(toUserDto(user));
+  }
   if (method === "PUT" && path === "/users/me/goals") {
     const b = (await req.json().catch(() => ({}))) as { targetScore?: number | null; examDate?: string | null };
     if (b.targetScore !== undefined && b.targetScore !== null) {

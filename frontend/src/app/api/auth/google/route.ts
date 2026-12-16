@@ -30,6 +30,7 @@ export async function POST(req: Request) {
 
     const email = info.email.toLowerCase();
     const adminUser = isAdminEmail(email);
+    const nowIso = new Date().toISOString();
     const s = await getStoreAsync();
     let user = s.users.find((u) => u.email === email);
     if (!user) {
@@ -49,13 +50,19 @@ export async function POST(req: Request) {
         lastStudyDate: null,
         lastSprintDate: null,
         hasCompletedPlacement: false,
+        profileCompleted: adminUser,
+        currentLevel: null,
+        lastActiveAt: nowIso,
+        createdAt: nowIso,
       };
       s.users.push(user);
     } else {
       user.authProvider = "GOOGLE";
+      user.lastActiveAt = nowIso;
       if (adminUser) {
         user.role = "ADMIN";
         user.tier = "PRO";
+        user.profileCompleted = true;
       }
     }
     await persistUser(user);

@@ -39,6 +39,10 @@ export interface StoredUser {
   lastStudyDate: string | null;
   lastSprintDate: string | null;
   hasCompletedPlacement: boolean;
+  profileCompleted: boolean;
+  currentLevel: string | null;
+  lastActiveAt: string | null;
+  createdAt: string | null;
 }
 
 export interface StoredRefreshToken {
@@ -257,6 +261,10 @@ export function toUserDto(u: StoredUser): User {
     authProvider: u.authProvider,
     phoneNumber: u.phoneNumber,
     phoneVerified: u.phoneVerified,
+    profileCompleted: u.profileCompleted,
+    currentLevel: u.currentLevel,
+    lastActiveAt: u.lastActiveAt,
+    createdAt: u.createdAt,
   };
 }
 
@@ -388,6 +396,10 @@ function createSeedAdminUser(seqStart: number): StoredUser | null {
     lastStudyDate: null,
     lastSprintDate: null,
     hasCompletedPlacement: true,
+    profileCompleted: true,
+    currentLevel: "900+",
+    lastActiveAt: null,
+    createdAt: new Date().toISOString(),
   };
 }
 
@@ -485,9 +497,10 @@ export async function getStoreAsync(): Promise<StoreState> {
   await ensureDbSeeded();
   const snap = await dbLoadSnapshot();
   for (const u of snap.users) {
-    if (u.authProvider === "GOOGLE" && isAdminEmail(u.email) && (u.role !== "ADMIN" || u.tier !== "PRO")) {
+    if (u.authProvider === "GOOGLE" && isAdminEmail(u.email) && (u.role !== "ADMIN" || u.tier !== "PRO" || !u.profileCompleted)) {
       u.role = "ADMIN";
       u.tier = "PRO";
+      u.profileCompleted = true;
       await dbUpsertUser(u);
     }
   }
@@ -558,7 +571,18 @@ export async function getAuthUserAsync(req: Request, existingStore?: StoreState)
   return getAuthUserFromStore(req, s);
 }
 
+export function touchUserActivity(u: StoredUser): boolean {
+  const nowMs = Date.now();
+  const prevMs = u.lastActiveAt ? Date.parse(u.lastActiveAt) : 0;
+  if (!prevMs || Number.isNaN(prevMs) || nowMs - prevMs >= 5 * 60_000) {
+    u.lastActiveAt = new Date(nowMs).toISOString();
+    return true;
+  }
+  return false;
+}
+
 export function updateStreak(u: StoredUser): { changed: boolean; streakDays: number } {
+  touchUserActivity(u);
   const today = getVietnamDateKey(0);
   if (u.lastStudyDate === today) {
     if (u.streakDays < 1) {

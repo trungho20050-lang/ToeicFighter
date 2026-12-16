@@ -30,8 +30,14 @@ const SCHEMA_STATEMENTS: string[] = [
     last_study_date TEXT,
     last_sprint_date TEXT,
     has_completed_placement BOOLEAN NOT NULL DEFAULT FALSE,
+    profile_completed BOOLEAN NOT NULL DEFAULT FALSE,
+    current_level TEXT,
+    last_active_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
+  `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS profile_completed BOOLEAN NOT NULL DEFAULT FALSE`,
+  `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS current_level TEXT`,
+  `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ`,
   `CREATE TABLE IF NOT EXISTS tp_refresh_tokens (
     token TEXT PRIMARY KEY,
     user_id BIGINT NOT NULL REFERENCES tp_users(id) ON DELETE CASCADE,
@@ -257,6 +263,11 @@ export async function dbLoadSnapshot(): Promise<DbSnapshot> {
     lastStudyDate: r.last_study_date ? String(r.last_study_date) : null,
     lastSprintDate: r.last_sprint_date ? String(r.last_sprint_date) : null,
     hasCompletedPlacement: Boolean(r.has_completed_placement),
+    profileCompleted:
+      r.role === "ADMIN" || r.auth_provider === "LOCAL" ? true : Boolean(r.profile_completed),
+    currentLevel: r.current_level ? String(r.current_level) : null,
+    lastActiveAt: r.last_active_at ? new Date(r.last_active_at as string | Date).toISOString() : null,
+    createdAt: r.created_at ? new Date(r.created_at as string | Date).toISOString() : null,
   }));
 
   const refreshTokens: StoredRefreshToken[] = tokensRes.rows.map((r) => ({
@@ -366,8 +377,9 @@ export async function dbUpsertUser(u: StoredUser): Promise<void> {
     `INSERT INTO tp_users (
       id, email, password_hash, full_name, role, tier, auth_provider,
       phone_number, phone_verified, target_score, exam_date, streak_days,
-      last_study_date, last_sprint_date, has_completed_placement
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+      last_study_date, last_sprint_date, has_completed_placement,
+      profile_completed, current_level, last_active_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
     ON CONFLICT (email) DO UPDATE SET
       password_hash = EXCLUDED.password_hash,
       full_name = EXCLUDED.full_name,
@@ -381,7 +393,10 @@ export async function dbUpsertUser(u: StoredUser): Promise<void> {
       streak_days = EXCLUDED.streak_days,
       last_study_date = EXCLUDED.last_study_date,
       last_sprint_date = EXCLUDED.last_sprint_date,
-      has_completed_placement = EXCLUDED.has_completed_placement`,
+      has_completed_placement = EXCLUDED.has_completed_placement,
+      profile_completed = EXCLUDED.profile_completed,
+      current_level = EXCLUDED.current_level,
+      last_active_at = EXCLUDED.last_active_at`,
     [
       u.id,
       u.email,
@@ -398,6 +413,9 @@ export async function dbUpsertUser(u: StoredUser): Promise<void> {
       u.lastStudyDate,
       u.lastSprintDate,
       u.hasCompletedPlacement,
+      u.profileCompleted ?? (u.role === "ADMIN" || u.authProvider === "LOCAL"),
+      u.currentLevel ?? null,
+      u.lastActiveAt ?? null,
     ],
   );
 }

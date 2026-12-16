@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS tp_users (
   last_study_date TEXT,
   last_sprint_date TEXT,
   has_completed_placement BOOLEAN NOT NULL DEFAULT FALSE,
+  profile_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  current_level TEXT,
+  last_active_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

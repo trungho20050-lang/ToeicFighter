@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyPendingEmailToken, verifySecret } from "@/server/crypto";
-import { getStoreAsync, issueSessionAsync, persistEmailOtp } from "@/server/store";
+import { getStoreAsync, issueSessionAsync, persistEmailOtp, persistUser } from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -51,8 +51,12 @@ export async function POST(req: Request) {
 
     otp.isUsed = true;
     await persistEmailOtp(otp);
+    user.lastActiveAt = new Date().toISOString();
+    await persistUser(user);
     const session = await issueSessionAsync(s, user);
-    return NextResponse.json({ ...session, next: claims.next });
+    const needsProfileCompletion =
+      user.authProvider === "GOOGLE" && !user.profileCompleted && user.role !== "ADMIN";
+    return NextResponse.json({ ...session, next: claims.next, needsProfileCompletion });
   } catch {
     return NextResponse.json({ error: "Lỗi xác thực mã email." }, { status: 500 });
   }

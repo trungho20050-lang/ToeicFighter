@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifySecret } from "@/server/crypto";
-import { getStoreAsync, issueSessionAsync } from "@/server/store";
+import { getStoreAsync, issueSessionAsync, persistUser } from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -14,6 +14,8 @@ export async function POST(req: Request) {
     if (!user || !verifySecret(password, user.passwordHash)) {
       return NextResponse.json({ error: "Sai email hoặc mật khẩu." }, { status: 401 });
     }
+    user.lastActiveAt = new Date().toISOString();
+    await persistUser(user);
     return NextResponse.json(await issueSessionAsync(s, user));
   } catch {
     return NextResponse.json({ error: "Dữ liệu đăng nhập không hợp lệ." }, { status: 400 });

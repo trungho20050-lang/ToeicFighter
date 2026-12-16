@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, Users, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight,
+  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, Users, UserCog, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -11,9 +11,9 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ToeicChatWidget } from "@/components/ToeicChatWidget";
 import { useAuthStore } from "@/stores/authStore";
 import { useChatStore } from "@/stores/chatStore";
-import { api, logoutSession } from "@/lib/api";
+import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { User } from "@/types/toeic";
 
 interface NavItem {
@@ -54,9 +54,18 @@ const BASE_GROUPS: NavGroup[] = [
   },
 ];
 
-const PUBLIC = ["/", "/login", "/register", "/auth/callback", "/auth/verify-email"];
+const PUBLIC = ["/", "/login", "/register", "/logout", "/auth/callback", "/auth/verify-email"];
 const PUBLIC_OR_AUTH = ["/quick-test", "/vocabulary"];
-const HIDE_CHAT_ROUTES = ["/login", "/register", "/auth/callback", "/auth/verify-email", "/quick-test", "/placement"];
+const HIDE_CHAT_ROUTES = [
+  "/login",
+  "/register",
+  "/logout",
+  "/auth/callback",
+  "/auth/verify-email",
+  "/auth/complete-profile",
+  "/quick-test",
+  "/placement",
+];
 
 function getInitials(name?: string | null, email?: string | null): string {
   const src = (name || email || "U").trim();
@@ -70,7 +79,6 @@ function getInitials(name?: string | null, email?: string | null): string {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const qc = useQueryClient();
   const { user, accessToken, hydrated, setUser } = useAuthStore();
   const setOpenChat = useChatStore((s) => s.setOpen);
   const [open, setOpen] = useState(false);
@@ -105,6 +113,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (hydrated && !accessToken && !isPublic && !isFlexible) router.replace("/login");
   }, [hydrated, accessToken, isPublic, isFlexible, router]);
   useEffect(() => {
+    if (
+      hydrated &&
+      accessToken &&
+      user &&
+      user.authProvider === "GOOGLE" &&
+      user.profileCompleted === false &&
+      user.role !== "ADMIN" &&
+      pathname !== "/auth/complete-profile" &&
+      pathname !== "/logout"
+    ) {
+      const nextQuery = pathname.startsWith("/") ? `?next=${encodeURIComponent(pathname)}` : "";
+      router.replace(`/auth/complete-profile${nextQuery}`);
+    }
+  }, [hydrated, accessToken, user, pathname, router]);
+  useEffect(() => {
     if (hydrated && accessToken && (pathname === "/login" || pathname === "/register")) router.replace("/dashboard");
   }, [hydrated, accessToken, pathname, router]);
   useEffect(() => { void useAuthStore.persist.rehydrate(); }, []);
@@ -116,6 +139,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {
         title: "Quản trị",
         items: [
+          { href: "/admin/users", label: "Quản lý User", icon: UserCog },
           { href: "/admin/leads", label: "Khách hàng (Leads)", icon: Users },
           { href: "/admin/exams", label: "Admin CMS", icon: Settings },
         ],
@@ -177,12 +201,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (focus) return <>{children}</>;
+  if (focus || pathname === "/auth/complete-profile") return <>{children}</>;
 
-  const doLogout = async () => {
-    await logoutSession();
-    qc.clear();
-    router.replace("/");
+  const doLogout = () => {
+    setOpen(false);
+    router.push("/logout");
   };
 
   const renderNavGroups = (ariaLabel: string) => (
