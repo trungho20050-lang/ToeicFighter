@@ -219,7 +219,28 @@ export interface StoreState {
   reports: { id?: number; userId: number; questionId: number; reason: string; createdAt: string }[];
 }
 
+const VN_TZ_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+export function getVietnamDateKey(offsetDays = 0): string {
+  return new Date(Date.now() + VN_TZ_OFFSET_MS + offsetDays * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function getStreakSummary(u: Pick<StoredUser, "streakDays" | "lastStudyDate">): {
+  streakDays: number;
+  studiedToday: boolean;
+  streakAtRisk: boolean;
+} {
+  const today = getVietnamDateKey(0);
+  const yesterday = getVietnamDateKey(-1);
+  const studiedToday = u.lastStudyDate === today;
+  const keptAlive = studiedToday || u.lastStudyDate === yesterday;
+  const streakDays = keptAlive ? Math.max(0, Number(u.streakDays || 0)) : 0;
+  const streakAtRisk = !studiedToday && u.lastStudyDate === yesterday && streakDays > 0;
+  return { streakDays, studiedToday, streakAtRisk };
+}
+
 export function toUserDto(u: StoredUser): User {
+  const streak = getStreakSummary(u);
   return {
     id: u.id,
     email: u.email,
@@ -228,7 +249,10 @@ export function toUserDto(u: StoredUser): User {
     tier: u.tier,
     targetScore: u.targetScore,
     examDate: u.examDate,
-    streakDays: u.streakDays,
+    streakDays: streak.streakDays,
+    studiedToday: streak.studiedToday,
+    streakAtRisk: streak.streakAtRisk,
+    lastStudyDate: u.lastStudyDate,
     hasCompletedPlacement: u.hasCompletedPlacement,
     authProvider: u.authProvider,
     phoneNumber: u.phoneNumber,
@@ -515,12 +539,20 @@ export async function getAuthUserAsync(req: Request, existingStore?: StoreState)
   return getAuthUserFromStore(req, s);
 }
 
-export function updateStreak(u: StoredUser) {
-  const today = new Date().toISOString().slice(0, 10);
-  if (u.lastStudyDate === today) return;
-  const yesterday = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
-  u.streakDays = u.lastStudyDate === yesterday ? u.streakDays + 1 : 1;
+export function updateStreak(u: StoredUser): { changed: boolean; streakDays: number } {
+  const today = getVietnamDateKey(0);
+  if (u.lastStudyDate === today) {
+    if (u.streakDays < 1) {
+      u.streakDays = 1;
+      return { changed: true, streakDays: 1 };
+    }
+    return { changed: false, streakDays: u.streakDays };
+  }
+  const yesterday = getVietnamDateKey(-1);
+  const prevEffective = u.lastStudyDate === yesterday ? Math.max(1, u.streakDays) : 0;
+  u.streakDays = prevEffective + 1;
   u.lastStudyDate = today;
+  return { changed: true, streakDays: u.streakDays };
 }
 
 // ---------- Write-through persistence wrappers ----------

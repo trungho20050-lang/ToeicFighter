@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { TOEIC_600_WORDS } from "@/data/toeic600";
 import {
   applySm2, calcListening, calcReading, calcTotal, diagnosePlacement, explainMistake,
   lookupVocab, PACE_BENCHMARK_SEC, PART_LABELS_VI, TRAP_NAMES_VI, updateIrtTheta,
@@ -8,6 +9,8 @@ import { isR2Configured } from "./r2";
 import {
   getAuthUserFromStore,
   getStoreAsync,
+  getStreakSummary,
+  getVietnamDateKey,
   importExamIntoStore,
   nextIdAsync,
   persistAiCache,
@@ -561,17 +564,21 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       .slice(0, 3)
       .map((r) => ({ part: r.part, label: r.label, reason: `Chỉ đúng ${r.correct}/${r.total} câu (${Math.round(r.score)}%) ở Part ${r.part}.` }));
     const daysToExam = user.examDate ? Math.max(0, Math.ceil((new Date(user.examDate).getTime() - now) / 86400_000)) : null;
+    const streak = getStreakSummary(user);
+    const todayVn = getVietnamDateKey(0);
 
     return json({
       user: toUserDto(user),
       latestScore: history.at(-1)?.total ?? null,
       targetScore: user.targetScore,
       daysToExam,
-      streakDays: user.streakDays,
+      streakDays: streak.streakDays,
+      studiedToday: streak.studiedToday,
+      streakAtRisk: streak.streakAtRisk,
       activeAttemptId: active?.id ?? null,
       dueFlashcards: s.flashcards.filter((c) => c.userId === user.id && new Date(c.dueAt).getTime() <= now).length,
       dueMistakes: s.mistakes.filter((m) => m.userId === user.id && new Date(m.nextReviewAt).getTime() <= now && m.masteryLevel < 5).length,
-      dailySprintDoneToday: user.lastSprintDate === new Date().toISOString().slice(0, 10),
+      dailySprintDoneToday: user.lastSprintDate === todayVn,
       radar: radar.map((r) => ({ part: r.part, label: r.label, score: r.score })),
       topWeaknesses,
       scoreHistory: history,
@@ -672,7 +679,16 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     m.nextReviewAt = new Date(Date.now() + days * 86400_000).toISOString();
     if (!ok) m.chosenOption = sel;
     await persistMistake(m);
-    return json({ isCorrect: ok, correctOption: ref.question.correctOption, masteryLevel: m.masteryLevel, nextReviewAt: m.nextReviewAt });
+    const st = updateStreak(user);
+    if (st.changed) await persistUser(user);
+    return json({
+      isCorrect: ok,
+      correctOption: ref.question.correctOption,
+      masteryLevel: m.masteryLevel,
+      nextReviewAt: m.nextReviewAt,
+      streakDays: user.streakDays,
+      studiedToday: true,
+    });
   }
 
   // ---------- Flashcards ----------
@@ -715,6 +731,36 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     await persistFlashcard(card);
     return json(card);
   }
+  if (method === "POST" && path === "/flashcards/seed-starter") {
+    const existing = new Set(
+      s.flashcards.filter((c) => c.userId === user.id).map((c) => c.word.trim().toLowerCase()),
+    );
+    const limit = user.tier === "PRO" ? Infinity : 100;
+    const candidates = TOEIC_600_WORDS.filter(
+      (v) => v.highFreq && !existing.has(v.word.trim().toLowerCase()),
+    ).slice(0, 5);
+    const created = [];
+    for (const v of candidates) {
+      if (s.flashcards.filter((c) => c.userId === user.id).length >= limit) break;
+      const card = {
+        id: await nextIdAsync(s),
+        userId: user.id,
+        word: v.word,
+        phonetic: v.phonetic,
+        meaning: v.meaningVi,
+        contextSentence: `${v.exampleEn} — ${v.exampleVi}`,
+        audioClipUrl: "",
+        repetitions: 0,
+        intervalDays: 0,
+        easeFactor: 2.5,
+        dueAt: new Date().toISOString(),
+      };
+      s.flashcards.push(card);
+      await persistFlashcard(card);
+      created.push(card);
+    }
+    return json({ added: created.length, cards: created });
+  }
   const fcRev = path.match(/^\/flashcards\/(\d+)\/review$/);
   if (method === "POST" && fcRev) {
     const c = s.flashcards.find((x) => x.id === Number(fcRev[1]) && x.userId === user.id);
@@ -724,9 +770,11 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     c.repetitions = r.repetitions;
     c.intervalDays = r.intervalDays;
     c.easeFactor = r.easeFactor;
-    c.dueAt = new Date(Date.now() + r.intervalDays * 86400_000).toISOString();
+    c.dueAt = new Date(Date.now() + r.nextDueMs).toISOString();
     await persistFlashcard(c);
-    return json(c);
+    const st = updateStreak(user);
+    if (st.changed) await persistUser(user);
+    return json({ ...c, streakDays: user.streakDays, studiedToday: true });
   }
   const fcDel = path.match(/^\/flashcards\/(\d+)$/);
   if (method === "DELETE" && fcDel) {
@@ -741,29 +789,39 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
   // ---------- Daily Sprint ----------
   if (method === "GET" && path === "/daily-sprint") {
     const now = Date.now();
-    const cards = s.flashcards.filter((c) => c.userId === user.id && new Date(c.dueAt).getTime() <= now).slice(0, 5);
-    const dueLogs = s.mistakes.filter((m) => m.userId === user.id && new Date(m.nextReviewAt).getTime() <= now && m.masteryLevel < 5).slice(0, 5);
+    const todayVn = getVietnamDateKey(0);
+    const cards = s.flashcards
+      .filter((c) => c.userId === user.id && new Date(c.dueAt).getTime() <= now)
+      .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime())
+      .slice(0, 5);
+    const dueLogs = s.mistakes
+      .filter((m) => m.userId === user.id && new Date(m.nextReviewAt).getTime() <= now && m.masteryLevel < 5)
+      .sort((a, b) => new Date(a.nextReviewAt).getTime() - new Date(b.nextReviewAt).getTime())
+      .slice(0, 5);
     const mistakes = buildMistakeItems(s, dueLogs);
     const radar = buildRadar(s, user.id);
     const weakParts = radar.filter((r) => r.total > 0).sort((a, b) => a.score - b.score).slice(0, 2).map((r) => r.part);
     const targetParts = weakParts.length ? weakParts : [5, 2];
     const excluded = new Set(dueLogs.map((m) => m.questionId));
-    const drills = Array.from(s.questionsById.values())
-      .filter((x) => targetParts.includes(x.question.partNumber) && !excluded.has(x.question.id))
-      .slice(0, 6)
-      .map((x) => ({
-        questionId: x.question.id,
-        partNumber: x.question.partNumber,
-        content: x.question.content,
-        options: x.question.options,
-        passageHtml: x.group.passageHtml,
-        imageUrl: x.group.imageUrl,
-        imageUrls: x.group.imageUrls,
-        audioUrl: x.group.audioUrl,
-      }));
+    const pool = Array.from(s.questionsById.values()).filter(
+      (x) => targetParts.includes(x.question.partNumber) && !excluded.has(x.question.id),
+    );
+    const daySeed = Number(todayVn.replace(/-/g, "")) + user.id * 13;
+    const offset = pool.length > 0 ? daySeed % pool.length : 0;
+    const rotated = pool.length > 0 ? [...pool.slice(offset), ...pool.slice(0, offset)] : [];
+    const drills = rotated.slice(0, 6).map((x) => ({
+      questionId: x.question.id,
+      partNumber: x.question.partNumber,
+      content: x.question.content,
+      options: x.question.options,
+      passageHtml: x.group.passageHtml,
+      imageUrl: x.group.imageUrl,
+      imageUrls: x.group.imageUrls,
+      audioUrl: x.group.audioUrl,
+    }));
     return json({
-      date: new Date().toISOString().slice(0, 10),
-      completedToday: user.lastSprintDate === new Date().toISOString().slice(0, 10),
+      date: todayVn,
+      completedToday: user.lastSprintDate === todayVn,
       estimatedMinutes: Math.min(15, Math.max(5, Math.ceil(cards.length * 0.5 + mistakes.length * 1.5 + drills.length))),
       flashcards: cards,
       mistakes,
@@ -775,13 +833,26 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     const ref = s.questionsById.get(Number(b.questionId));
     if (!ref) return json({ error: "Không tìm thấy câu hỏi." }, 404);
     const ok = (b.selectedOption || "").trim().toUpperCase() === ref.question.correctOption;
-    return json({ isCorrect: ok, correctOption: ref.question.correctOption, explanationBase: ref.question.explanationBase });
+    const st = updateStreak(user);
+    if (st.changed) await persistUser(user);
+    return json({
+      isCorrect: ok,
+      correctOption: ref.question.correctOption,
+      explanationBase: ref.question.explanationBase,
+      streakDays: user.streakDays,
+      studiedToday: true,
+    });
   }
   if (method === "POST" && path === "/daily-sprint/complete") {
-    user.lastSprintDate = new Date().toISOString().slice(0, 10);
+    user.lastSprintDate = getVietnamDateKey(0);
     updateStreak(user);
     await persistUser(user);
-    return json({ streakDays: user.streakDays, completedToday: true });
+    return json({
+      streakDays: user.streakDays,
+      studiedToday: true,
+      completedToday: true,
+      user: toUserDto(user),
+    });
   }
 
   // ---------- Admin CMS ----------

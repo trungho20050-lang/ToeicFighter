@@ -11,9 +11,10 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ToeicChatWidget } from "@/components/ToeicChatWidget";
 import { useAuthStore } from "@/stores/authStore";
 import { useChatStore } from "@/stores/chatStore";
-import { logoutSession } from "@/lib/api";
+import { api, logoutSession } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { User } from "@/types/toeic";
 
 interface NavItem {
   href: string;
@@ -70,9 +71,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const qc = useQueryClient();
-  const { user, accessToken, hydrated } = useAuthStore();
+  const { user, accessToken, hydrated, setUser } = useAuthStore();
   const setOpenChat = useChatStore((s) => s.setOpen);
   const [open, setOpen] = useState(false);
+
+  const meQ = useQuery({
+    queryKey: ["me"],
+    queryFn: () => api.get<User>("/users/me"),
+    enabled: !!accessToken,
+    staleTime: 30_000,
+  });
+
+  useEffect(() => {
+    if (meQ.data) setUser(meQ.data);
+  }, [meQ.data, setUser]);
 
   const isPublic = PUBLIC.includes(pathname);
   const isFlexible = PUBLIC_OR_AUTH.includes(pathname);
@@ -225,10 +237,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </span>
       </div>
       {user && (
-        <div className="mt-2.5 flex items-center justify-between border-t border-brand-100 pt-2 text-xs font-semibold text-brand-800">
+        <div
+          className={cn(
+            "mt-2.5 flex items-center justify-between border-t pt-2 text-xs font-semibold",
+            user.studiedToday
+              ? "border-brand-100 text-brand-800"
+              : user.streakAtRisk
+                ? "border-amber-200 text-amber-800"
+                : "border-brand-100 text-slate-600",
+          )}
+        >
           <span className="inline-flex items-center gap-1.5">
-            <Flame className="h-3.5 w-3.5 text-accent-600" aria-hidden="true" />
-            <span className="font-mono tabular-nums">{user.streakDays}</span> ngày liên tiếp
+            <Flame
+              className={cn("h-3.5 w-3.5", user.studiedToday ? "text-accent-600" : user.streakAtRisk ? "text-amber-600" : "text-slate-400")}
+              aria-hidden="true"
+            />
+            <span className="font-mono tabular-nums">{user.streakDays}</span> ngày{user.studiedToday ? " · Đã giữ hôm nay" : user.streakAtRisk ? " · Cần học hôm nay" : ""}
           </span>
           {user.targetScore && (
             <span className="font-mono text-[11px] text-slate-500">Mục tiêu {user.targetScore}</span>
@@ -278,8 +302,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex shrink-0 items-center gap-2.5">
             {user && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-50 px-3 py-1 text-xs font-bold text-accent-700">
-                <Flame className="h-3.5 w-3.5 text-accent-600" aria-hidden="true" />
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold",
+                  user.studiedToday
+                    ? "bg-accent-100 text-accent-700"
+                    : user.streakAtRisk
+                      ? "border border-dashed border-amber-400 bg-amber-50 text-amber-800"
+                      : "bg-slate-100 text-slate-600",
+                )}
+                title={
+                  user.studiedToday
+                    ? `Đã hoàn thành học hôm nay — chuỗi ${user.streakDays} ngày!`
+                    : user.streakAtRisk
+                      ? `Học 1 bài hôm nay để giữ chuỗi ${user.streakDays} ngày!`
+                      : "Học 1 bài hôm nay để bắt đầu chuỗi!"
+                }
+              >
+                <Flame
+                  className={cn("h-3.5 w-3.5", user.studiedToday ? "text-accent-600" : user.streakAtRisk ? "text-amber-600" : "text-slate-400")}
+                  aria-hidden="true"
+                />
                 <span className="font-mono tabular-nums">{user.streakDays}</span> ngày
               </span>
             )}
@@ -307,8 +350,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2">
             {user && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-700">
-                <Flame className="h-3.5 w-3.5 text-accent-600" aria-hidden="true" />
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold",
+                  user.studiedToday
+                    ? "bg-accent-100 text-accent-700"
+                    : user.streakAtRisk
+                      ? "border border-dashed border-amber-400 bg-amber-50 text-amber-800"
+                      : "bg-slate-100 text-slate-600",
+                )}
+              >
+                <Flame
+                  className={cn("h-3.5 w-3.5", user.studiedToday ? "text-accent-600" : user.streakAtRisk ? "text-amber-600" : "text-slate-400")}
+                  aria-hidden="true"
+                />
                 <span className="font-mono tabular-nums">{user.streakDays}</span>
               </span>
             )}

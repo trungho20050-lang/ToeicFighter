@@ -67,11 +67,42 @@ export function bandLabel(total: number): string {
 
 export function applySm2(quality: number, repetitions: number, intervalDays: number, easeFactor: number) {
   const q = Math.max(0, Math.min(5, Math.round(quality)));
-  if (q < 3) return { repetitions: 0, intervalDays: 1, easeFactor };
+  const safeEf = Math.max(1.3, Number.isFinite(easeFactor) ? easeFactor : 2.5);
+  const safeInterval = Math.max(0, Number.isFinite(intervalDays) ? intervalDays : 0);
+
+  if (q < 3) {
+    return {
+      repetitions: 0,
+      intervalDays: 0,
+      easeFactor: Math.max(1.3, Number((safeEf - 0.2).toFixed(4))),
+      nextDueMs: 10 * 60_000, // Re-queue in 10 minutes
+    };
+  }
+
   const reps = repetitions + 1;
-  const interval = reps === 1 ? 1 : reps === 2 ? 6 : Math.round(Math.max(intervalDays, 1) * easeFactor);
-  const ef = Math.max(1.3, Number((easeFactor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))).toFixed(4)));
-  return { repetitions: reps, intervalDays: interval, easeFactor: ef };
+  let interval: number;
+  let nextEf = safeEf;
+
+  if (q === 3) {
+    interval = repetitions === 0 ? 1 : Math.max(1, Math.round(Math.max(safeInterval, 1) * 1.2));
+    nextEf = Math.max(1.3, Number((safeEf - 0.14).toFixed(4)));
+  } else if (q === 4) {
+    interval = reps === 1 ? 1 : reps === 2 ? 6 : Math.round(Math.max(safeInterval, 1) * safeEf);
+    nextEf = safeEf;
+  } else {
+    interval =
+      repetitions === 0
+        ? 4
+        : Math.max(safeInterval + 2, Math.round(Math.max(safeInterval, 1) * safeEf * 1.3));
+    nextEf = Math.min(3.0, Number((safeEf + 0.1).toFixed(4)));
+  }
+
+  return {
+    repetitions: reps,
+    intervalDays: interval,
+    easeFactor: nextEf,
+    nextDueMs: interval * 86_400_000,
+  };
 }
 
 export function updateIrtTheta(theta: number, difficulty: number, isCorrect: boolean, answered: number) {

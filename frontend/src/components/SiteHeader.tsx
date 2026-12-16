@@ -2,12 +2,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen, Flame, Gauge, Home, LayoutDashboard, Library, Menu, X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { api } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
 import { cn } from "@/lib/utils";
+import type { User } from "@/types/toeic";
 
 const PUBLIC_NAV = [
   { href: "/", label: "Trang chủ", icon: Home },
@@ -18,8 +21,19 @@ const PUBLIC_NAV = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { accessToken, user } = useAuthStore();
+  const { accessToken, user, setUser } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const meQ = useQuery({
+    queryKey: ["me"],
+    queryFn: () => api.get<User>("/users/me"),
+    enabled: !!accessToken,
+    staleTime: 30_000,
+  });
+
+  useEffect(() => {
+    if (meQ.data) setUser(meQ.data);
+  }, [meQ.data, setUser]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -82,10 +96,26 @@ export function SiteHeader() {
               <>
                 {user && (
                   <span
-                    className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-700"
-                    title="Chuỗi ngày học liên tiếp"
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold",
+                      user.studiedToday
+                        ? "bg-accent-100 text-accent-700"
+                        : user.streakAtRisk
+                          ? "border border-dashed border-amber-400 bg-amber-50 text-amber-800"
+                          : "bg-slate-100 text-slate-600",
+                    )}
+                    title={
+                      user.studiedToday
+                        ? `Đã hoàn thành học hôm nay — chuỗi ${user.streakDays} ngày!`
+                        : user.streakAtRisk
+                          ? `Học 1 bài hôm nay để giữ chuỗi ${user.streakDays} ngày!`
+                          : "Học 1 bài hôm nay để bắt đầu chuỗi!"
+                    }
                   >
-                    <Flame className="h-3.5 w-3.5 text-accent-600" aria-hidden="true" />
+                    <Flame
+                      className={cn("h-3.5 w-3.5", user.studiedToday ? "text-accent-600" : user.streakAtRisk ? "text-amber-600" : "text-slate-400")}
+                      aria-hidden="true"
+                    />
                     <span className="font-mono tabular-nums">{user.streakDays}</span>
                   </span>
                 )}

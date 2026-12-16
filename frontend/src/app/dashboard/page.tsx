@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Flame, Target, CalendarClock, Layers, BookX, Zap, Compass, ArrowRight,
@@ -10,11 +11,15 @@ import { ErrorBox, PageHeader, Spinner, Stat } from "@/components/ui";
 import { Radar7PartsChart } from "@/components/Charts";
 import { ScoreHistoryChart } from "@/components/ScoreHistoryChart";
 import { useAuthStore } from "@/stores/authStore";
+import { cn } from "@/lib/utils";
 import type { Dashboard } from "@/types/toeic";
 
 export default function DashboardPage() {
-  const user = useAuthStore((s) => s.user);
+  const { user, setUser } = useAuthStore();
   const q = useQuery({ queryKey: ["dashboard"], queryFn: () => api.get<Dashboard>("/analytics/dashboard") });
+  useEffect(() => {
+    if (q.data?.user) setUser(q.data.user);
+  }, [q.data?.user, setUser]);
   if (q.isLoading) return <Spinner />;
   if (q.isError || !q.data) return <ErrorBox error={q.error} />;
   const d = q.data;
@@ -106,9 +111,15 @@ export default function DashboardPage() {
         <Stat
           label="Chuỗi ngày học"
           value={`${d.streakDays} ngày`}
-          hint="Duy trì Daily Sprint mỗi ngày"
-          accent="text-accent-600"
-          icon={<Flame className="h-4 w-4 text-accent-600" aria-hidden="true" />}
+          hint={
+            d.studiedToday
+              ? "Đã giữ chuỗi hôm nay!"
+              : d.streakAtRisk
+                ? "Học 1 bài hôm nay để giữ chuỗi!"
+                : "Hoàn thành 1 bài để bắt đầu chuỗi"
+          }
+          accent={d.studiedToday ? "text-accent-600" : d.streakAtRisk ? "text-amber-600" : "text-slate-700"}
+          icon={<Flame className={cn("h-4 w-4", d.studiedToday ? "text-accent-600" : d.streakAtRisk ? "text-amber-500" : "text-slate-400")} aria-hidden="true" />}
         />
       </div>
 

@@ -3,6 +3,9 @@ export type Role = "USER" | "ADMIN";
 export interface User {
   id: Id; email: string; fullName: string; role: Role; tier: string;
   targetScore: number | null; examDate: string | null; streakDays: number;
+  studiedToday?: boolean;
+  streakAtRisk?: boolean;
+  lastStudyDate?: string | null;
   hasCompletedPlacement: boolean;
   authProvider?: "LOCAL" | "GOOGLE";
   phoneNumber?: string | null;
@@ -111,7 +114,8 @@ export interface PlacementResult {
 }
 export interface Dashboard {
   user: User; latestScore: number | null; targetScore: number | null; daysToExam: number | null;
-  streakDays: number; activeAttemptId: Id | null; dueFlashcards: number; dueMistakes: number;
+  streakDays: number; studiedToday?: boolean; streakAtRisk?: boolean;
+  activeAttemptId: Id | null; dueFlashcards: number; dueMistakes: number;
   dailySprintDoneToday: boolean; radar: RadarPoint[]; topWeaknesses: Weakness[];
   scoreHistory: { date: string; total: number; listen: number; read: number }[];
 }
@@ -143,7 +147,12 @@ export interface DailySprint {
   date: string; completedToday: boolean; estimatedMinutes: number; flashcards: Flashcard[];
   mistakes: MistakeItem[]; drills: Drill[];
 }
-export interface SprintCompleteResult { streakDays: number; completedToday: boolean }
+export interface SprintCompleteResult {
+  streakDays: number;
+  studiedToday?: boolean;
+  completedToday: boolean;
+  user?: User;
+}
 export interface AdminExam {
   id: Id; code: string; title: string; type: string; status: string; totalQuestions: number; createdAt: string;
 }
