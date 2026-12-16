@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Spinner } from "@/components/ui";
 import type { User } from "@/types/toeic";
 
@@ -35,7 +36,8 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas)]">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--color-canvas)]">
+      <BrandLogo variant="full" theme="light" size="md" />
       <Spinner label="Đang hoàn tất đăng nhập Google…" />
     </div>
   );

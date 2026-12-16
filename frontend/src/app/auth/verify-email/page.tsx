@@ -68,6 +68,9 @@ function VerifyEmailInner() {
   if (!pendingToken) {
     return (
       <div className="card w-full max-w-md space-y-4 p-8 text-center">
+        <Link href="/" className="mx-auto inline-flex items-center justify-center">
+          <BrandLogo variant="full" theme="light" size="sm" />
+        </Link>
         <ErrorBox error="Thiếu mã phiên xác thực. Vui lòng đăng nhập lại bằng Google." />
         <Link href="/login" className="btn-primary w-full">Quay lại trang đăng nhập</Link>
       </div>

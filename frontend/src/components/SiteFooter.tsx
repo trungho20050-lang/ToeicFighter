@@ -28,10 +28,7 @@ export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" 
       <footer className="border-t border-slate-200/80 bg-white/75 px-4 py-4 pb-20 text-xs text-slate-500 sm:px-6 sm:pb-4 lg:px-8 lg:pr-44">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <BrandLogo variant="icon" theme="light" size="sm" />
-            <span className="font-semibold text-slate-700" translate="no">
-              ToeicPulse
-            </span>
+            <BrandLogo variant="full" theme="light" size="sm" />
             <span aria-hidden="true" className="text-slate-300">
               ·
             </span>

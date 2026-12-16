@@ -14,7 +14,9 @@ export function buildVerificationEmailHtml(params: {
   siteOrigin: string;
 }): string {
   const digits = params.code.split("");
-  const photoUrl = `${params.siteOrigin.replace(/\/$/, "")}/media/images/beloved-teacher.jpg`;
+  const origin = params.siteOrigin.replace(/\/$/, "");
+  const photoUrl = `${origin}/media/images/beloved-teacher.jpg`;
+  const logoUrl = `${origin}/brand/logo-full-dark.png`;
   const safeName = escapeHtml(params.fullName || "bạn");
 
   const digitBoxes = digits
@@ -43,16 +45,12 @@ export function buildVerificationEmailHtml(params: {
           <!-- Header -->
           <tr>
             <td align="center" style="background:linear-gradient(135deg,#134e4a 0%,#0f766e 55%,#0d9488 100%);padding:30px 28px 26px;">
-              <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 12px;">
-                <tr>
-                  <td align="center" valign="middle" style="width:34px;height:34px;border-radius:10px;background:#ffffff;color:#0d9488;font-size:15px;font-weight:900;border:2px solid #ea580c;">
-                    TP
-                  </td>
-                  <td style="padding-left:10px;font-size:20px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">
-                    Toeic<span style="color:#5eead4;">Pulse</span>
-                  </td>
-                </tr>
-              </table>
+              <img
+                src="${logoUrl}"
+                alt="ToeicPulse"
+                height="36"
+                style="display:block;height:36px;width:auto;margin:0 auto 12px;"
+              />
               <div style="display:inline-block;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,0.16);color:#ccfbf1;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
                 Xác thực đăng nhập Google
               </div>
@@ -206,8 +204,11 @@ export function buildPhoneOtpEmailHtml(params: {
   fullName: string;
   maskedPhone: string;
   code: string;
+  siteOrigin?: string;
 }): string {
   const digits = params.code.split("");
+  const origin = (params.siteOrigin || process.env.NEXT_PUBLIC_SITE_URL || "https://toeicfighter.vercel.app").replace(/\/$/, "");
+  const logoUrl = `${origin}/brand/logo-full-dark.png`;
   const safeName = escapeHtml(params.fullName || "bạn");
   const safePhone = escapeHtml(params.maskedPhone);
 
@@ -236,6 +237,12 @@ export function buildPhoneOtpEmailHtml(params: {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#ffffff;border-radius:24px;overflow:hidden;border:1px solid #d5ebe7;box-shadow:0 12px 32px rgba(15,118,110,0.08);">
           <tr>
             <td align="center" style="background:linear-gradient(135deg,#134e4a 0%,#0f766e 55%,#0d9488 100%);padding:28px;">
+              <img
+                src="${logoUrl}"
+                alt="ToeicPulse"
+                height="34"
+                style="display:block;height:34px;width:auto;margin:0 auto 12px;"
+              />
               <div style="display:inline-block;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,0.16);color:#ccfbf1;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
                 Xác thực SĐT · Test nhanh TOEIC
               </div>
@@ -284,11 +291,13 @@ export async function sendPhoneVerificationOtpEmail(params: {
   fullName: string;
   maskedPhone: string;
   code: string;
+  siteOrigin?: string;
 }): Promise<{ sent: boolean; provider: string }> {
   const html = buildPhoneOtpEmailHtml({
     fullName: params.fullName,
     maskedPhone: params.maskedPhone,
     code: params.code,
+    siteOrigin: params.siteOrigin,
   });
   const subject = `[ToeicPulse] Mã OTP xác thực SĐT (${params.maskedPhone}): ${params.code}`;
   const text = `Xin chào ${params.fullName},\n\nMã OTP 6 chữ số để xác thực số điện thoại ${params.maskedPhone} trên ToeicPulse là: ${params.code} (hiệu lực 5 phút).`;

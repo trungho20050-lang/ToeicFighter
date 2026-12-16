@@ -148,8 +148,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!hydrated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas)] text-sm font-medium text-slate-500">
-        Đang khởi tạo phiên học…
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--color-canvas)] text-sm font-medium text-slate-500">
+        <BrandLogo variant="full" theme="light" size="md" />
+        <span>Đang khởi tạo phiên học…</span>
       </div>
     );
   }
@@ -169,8 +170,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!accessToken) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas)] text-sm font-medium text-slate-500">
-        Đang chuyển tới trang đăng nhập…
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--color-canvas)] text-sm font-medium text-slate-500">
+        <BrandLogo variant="full" theme="light" size="md" />
+        <span>Đang chuyển tới trang đăng nhập…</span>
       </div>
     );
   }

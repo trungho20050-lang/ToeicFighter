@@ -33,7 +33,10 @@ export const metadata: Metadata = {
   description:
     "Nền tảng luyện thi TOEIC Weakness-First: phòng thi chia đôi màn hình, AI phân tích bẫy, Flashcard SRS SM-2 và Daily Sprint 15 phút mỗi ngày.",
   manifest: "/manifest.json",
-  icons: { icon: "/icons/icon.svg" },
+  icons: {
+    icon: "/brand/logo-mark.png",
+    apple: "/brand/icon-192.png",
+  },
   openGraph: {
     type: "website",
     locale: "vi_VN",
@@ -41,11 +44,13 @@ export const metadata: Metadata = {
     title: "ToeicPulse — Luyện thi TOEIC Cá nhân hóa theo Điểm mù",
     description:
       "Chẩn đoán năng lực 7 Part trong 15 phút, phòng thi giả lập Split-Screen, AI phân tích bẫy và Flashcard SRS SM-2.",
+    images: ["/brand/icon-512.png"],
   },
   twitter: {
     card: "summary_large_image",
     title: "ToeicPulse — Luyện thi TOEIC thông minh",
     description: "Xóa đúng điểm mù, tăng điểm TOEIC nhanh trong 15 phút mỗi ngày.",
+    images: ["/brand/icon-512.png"],
   },
 };
 
