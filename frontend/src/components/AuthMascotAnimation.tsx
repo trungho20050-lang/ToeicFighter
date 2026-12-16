@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Pause, Play, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AuthMascotAnimationProps {
@@ -16,14 +16,7 @@ export function AuthMascotAnimation({
   subcaption,
   className,
 }: AuthMascotAnimationProps) {
-  const [paused, setPaused] = useState(false);
   const [hop, setHop] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setPaused(true);
-    }
-  }, []);
 
   const triggerHop = () => {
     setHop(true);
@@ -45,11 +38,10 @@ export function AuthMascotAnimation({
         isLogout
           ? "border-amber-200/80 bg-gradient-to-br from-teal-50 via-white to-orange-50"
           : "border-white/20 bg-gradient-to-br from-teal-50 via-white to-brand-50",
-        paused && "mascot-paused",
         className,
       )}
     >
-      {/* Top Studio Bar: Official Logo + Motion Toggle */}
+      {/* Top Studio Bar: Official Logo */}
       <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-3.5">
         <div className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/90 px-3 py-1 shadow-sm backdrop-blur-sm">
           <img
@@ -60,15 +52,6 @@ export function AuthMascotAnimation({
             className="h-5 w-auto object-contain"
           />
         </div>
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? "Phát hiệu ứng linh vật" : "Tạm dừng hiệu ứng linh vật"}
-          title={paused ? "Phát animation" : "Tạm dừng animation"}
-          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-600 shadow-sm transition-colors hover:bg-white hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-        >
-          {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
-        </button>
       </div>
 
       {/* Cute 2.5D Chibi Mascot Stage */}
