@@ -53,7 +53,7 @@ export function Modal({ open, onClose, title, children, wide }: {
     >
       <div
         className={cn(
-          "max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl",
+          "max-h-[90vh] w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl",
           wide ? "max-w-2xl" : "max-w-md",
         )}
         onMouseDown={(e) => e.stopPropagation()}
@@ -61,8 +61,9 @@ export function Modal({ open, onClose, title, children, wide }: {
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <h2 className="text-lg font-bold text-slate-900">{title}</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-xl p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="cursor-pointer rounded-xl p-1.5 text-slate-500 transition-[background-color,color] hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             aria-label="Đóng hộp thoại"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -86,8 +87,8 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-export function Stat({ label, value, hint, accent, icon }: {
-  label: string; value: React.ReactNode; hint?: string; accent?: string; icon?: React.ReactNode;
+export function Stat({ label, value, hint, accent, icon, action }: {
+  label: string; value: React.ReactNode; hint?: string; accent?: string; icon?: React.ReactNode; action?: React.ReactNode;
 }) {
   return (
     <div className="card flex flex-col justify-between gap-2">
@@ -98,7 +99,12 @@ export function Stat({ label, value, hint, accent, icon }: {
       <div className={cn("font-mono text-3xl font-extrabold tabular-nums tracking-tight", accent ?? "text-slate-900")}>
         {value}
       </div>
-      {hint && <div className="text-xs font-medium text-slate-500">{hint}</div>}
+      {(hint || action) && (
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
+          <span className="truncate">{hint}</span>
+          {action}
+        </div>
+      )}
     </div>
   );
 }

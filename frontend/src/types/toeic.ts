@@ -112,12 +112,24 @@ export interface PlacementResult {
   radar: RadarPoint[]; topWeaknesses: Weakness[];
   roadmap30Days: { day: number; focus: string; tasks: string[] }[];
 }
+export interface ScoreHistoryItem {
+  date: string;
+  submittedAt?: string;
+  label?: string;
+  mode?: string;
+  attemptId?: Id;
+  total: number;
+  listen: number;
+  read: number;
+}
 export interface Dashboard {
-  user: User; latestScore: number | null; targetScore: number | null; daysToExam: number | null;
+  user: User; latestScore: number | null; bestScore?: number | null; attemptsCount?: number;
+  targetScore: number | null; daysToExam: number | null;
   streakDays: number; studiedToday?: boolean; streakAtRisk?: boolean;
   activeAttemptId: Id | null; dueFlashcards: number; dueMistakes: number;
+  totalFlashcards?: number; totalMistakes?: number;
   dailySprintDoneToday: boolean; radar: RadarPoint[]; topWeaknesses: Weakness[];
-  scoreHistory: { date: string; total: number; listen: number; read: number }[];
+  scoreHistory: ScoreHistoryItem[];
 }
 export interface Pace {
   parts: { part: number; avgSec: number; benchmarkSec: number; status: "OK" | "SLOW" | "NO_DATA"; warning: string | null }[];

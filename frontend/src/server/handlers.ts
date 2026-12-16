@@ -82,17 +82,26 @@ function buildAttemptPayload(s: StoreState, a: StoredAttempt) {
   };
 }
 
+function hasAnsweredQuestions(a: StoredAttempt): boolean {
+  if (a.mode === "PLACEMENT") return true;
+  for (const ans of a.answers.values()) {
+    if (ans.selectedOption) return true;
+  }
+  return false;
+}
+
 async function finalizeAttempt(s: StoreState, a: StoredAttempt, user: StoredUser) {
   if (a.status === "SUBMITTED") return;
   const exam = s.exams.find((e) => e.id === a.examId)!;
   const qs = exam.parts.filter((p) => a.selectedParts.includes(p.partNumber)).flatMap((p) => p.groups.flatMap((g) => g.questions));
-  let lc = 0, lt = 0, rc = 0, rt = 0;
+  let lc = 0, lt = 0, rc = 0, rt = 0, answeredCount = 0;
   for (const q of qs) {
     let ans = a.answers.get(q.id);
     if (!ans) {
       ans = { questionId: q.id, selectedOption: null, isCorrect: false, timeSpentSec: 0, isFlagged: false };
       a.answers.set(q.id, ans);
     }
+    if (ans.selectedOption) answeredCount++;
     ans.isCorrect = ans.selectedOption !== null && ans.selectedOption === q.correctOption;
     if (q.partNumber <= 4) { lt++; if (ans.isCorrect) lc++; } else { rt++; if (ans.isCorrect) rc++; }
     if (!ans.isCorrect) {
@@ -118,7 +127,7 @@ async function finalizeAttempt(s: StoreState, a: StoredAttempt, user: StoredUser
       }
     }
   }
-  if (a.mode === "EXAM") {
+  if (a.mode === "EXAM" && answeredCount > 0) {
     a.listenScore = calcListening(lc, lt);
     a.readScore = calcReading(rc, rt);
   }
@@ -198,7 +207,7 @@ function buildReviewPayload(s: StoreState, a: StoredAttempt) {
 function buildRadar(s: StoreState, userId: number) {
   const rows: { partNumber: number; isCorrect: boolean }[] = [];
   for (const a of s.attempts) {
-    if (a.userId !== userId || a.status !== "SUBMITTED") continue;
+    if (a.userId !== userId || a.status !== "SUBMITTED" || !hasAnsweredQuestions(a)) continue;
     for (const ans of a.answers.values()) {
       const ref = s.questionsById.get(ans.questionId);
       if (ref) rows.push({ partNumber: ref.question.partNumber, isCorrect: ans.isCorrect });
@@ -311,9 +320,18 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
   // ---------- Users ----------
   if (method === "GET" && path === "/users/me") return json(toUserDto(user));
   if (method === "PUT" && path === "/users/me/goals") {
-    const b = (await req.json().catch(() => ({}))) as { targetScore?: number; examDate?: string | null };
-    if (b.targetScore) user.targetScore = Math.max(250, Math.min(990, Number(b.targetScore)));
-    user.examDate = b.examDate ?? null;
+    const b = (await req.json().catch(() => ({}))) as { targetScore?: number | null; examDate?: string | null };
+    if (b.targetScore !== undefined && b.targetScore !== null) {
+      const n = Number(b.targetScore);
+      if (Number.isFinite(n)) {
+        const clamped = Math.max(250, Math.min(990, n));
+        user.targetScore = Math.round(clamped / 5) * 5;
+      }
+    }
+    if (b.examDate !== undefined) {
+      const rawDate = typeof b.examDate === "string" ? b.examDate.trim() : "";
+      user.examDate = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : null;
+    }
     await persistUser(user);
     return json(toUserDto(user));
   }
@@ -548,13 +566,29 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
   if (method === "GET" && path === "/analytics/radar-7parts") return json(buildRadar(s, user.id));
 
   if (method === "GET" && path === "/analytics/dashboard") {
-    const submitted = s.attempts.filter((a) => a.userId === user.id && a.status === "SUBMITTED" && a.listenScore !== null && a.readScore !== null);
-    const history = submitted.slice(-20).map((a) => ({
+    const submitted = s.attempts.filter(
+      (a) =>
+        a.userId === user.id &&
+        a.status === "SUBMITTED" &&
+        a.listenScore !== null &&
+        a.readScore !== null &&
+        hasAnsweredQuestions(a),
+    );
+    const allScores = submitted.map((a) => ({
+      submittedAt: a.submittedAt || a.startedAt,
       date: (a.submittedAt || a.startedAt).slice(0, 10),
-      total: calcTotal(a.listenScore, a.readScore),
-      listen: a.listenScore,
-      read: a.readScore,
+      label:
+        a.mode === "PLACEMENT"
+          ? "Placement / Test nhanh"
+          : s.exams.find((e) => e.id === a.examId)?.title || "Đề thi TOEIC",
+      mode: a.mode,
+      attemptId: a.id,
+      total: calcTotal(a.listenScore, a.readScore) ?? 0,
+      listen: a.listenScore ?? 0,
+      read: a.readScore ?? 0,
     }));
+    const history = allScores.slice(-20);
+    const bestScore = allScores.length ? Math.max(...allScores.map((h) => h.total)) : null;
     const active = [...s.attempts].reverse().find((a) => a.userId === user.id && a.status === "IN_PROGRESS" && a.mode !== "PLACEMENT");
     const now = Date.now();
     const radar = buildRadar(s, user.id);
@@ -563,23 +597,44 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
       .sort((a, b) => a.score - b.score)
       .slice(0, 3)
       .map((r) => ({ part: r.part, label: r.label, reason: `Chỉ đúng ${r.correct}/${r.total} câu (${Math.round(r.score)}%) ở Part ${r.part}.` }));
-    const daysToExam = user.examDate ? Math.max(0, Math.ceil((new Date(user.examDate).getTime() - now) / 86400_000)) : null;
-    const streak = getStreakSummary(user);
     const todayVn = getVietnamDateKey(0);
+    const daysToExam =
+      user.examDate && /^\d{4}-\d{2}-\d{2}/.test(user.examDate)
+        ? Math.max(
+            0,
+            Math.round(
+              (Date.parse(`${user.examDate.slice(0, 10)}T00:00:00Z`) - Date.parse(`${todayVn}T00:00:00Z`)) /
+                86_400_000,
+            ),
+          )
+        : null;
+    const streak = getStreakSummary(user);
+    const userFlashcards = s.flashcards.filter((c) => c.userId === user.id);
+    const userMistakes = s.mistakes.filter((m) => m.userId === user.id);
 
     return json({
       user: toUserDto(user),
       latestScore: history.at(-1)?.total ?? null,
+      bestScore,
+      attemptsCount: submitted.length,
       targetScore: user.targetScore,
       daysToExam,
       streakDays: streak.streakDays,
       studiedToday: streak.studiedToday,
       streakAtRisk: streak.streakAtRisk,
       activeAttemptId: active?.id ?? null,
-      dueFlashcards: s.flashcards.filter((c) => c.userId === user.id && new Date(c.dueAt).getTime() <= now).length,
-      dueMistakes: s.mistakes.filter((m) => m.userId === user.id && new Date(m.nextReviewAt).getTime() <= now && m.masteryLevel < 5).length,
+      dueFlashcards: userFlashcards.filter((c) => new Date(c.dueAt).getTime() <= now).length,
+      totalFlashcards: userFlashcards.length,
+      dueMistakes: userMistakes.filter((m) => new Date(m.nextReviewAt).getTime() <= now && m.masteryLevel < 5).length,
+      totalMistakes: userMistakes.length,
       dailySprintDoneToday: user.lastSprintDate === todayVn,
-      radar: radar.map((r) => ({ part: r.part, label: r.label, score: r.score })),
+      radar: radar.map((r) => ({
+        part: r.part,
+        label: r.label,
+        score: r.score,
+        correct: r.correct,
+        total: r.total,
+      })),
       topWeaknesses,
       scoreHistory: history,
     });
