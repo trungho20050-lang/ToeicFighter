@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hashSecret } from "@/server/crypto";
-import { getStoreAsync, issueSessionAsync, nextIdAsync, persistUser } from "@/server/store";
+import { getStoreAsync, isAdminEmail, issueSessionAsync, nextIdAsync, persistUser } from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -29,6 +29,7 @@ export async function POST(req: Request) {
     }
 
     const email = info.email.toLowerCase();
+    const adminUser = isAdminEmail(email);
     const s = await getStoreAsync();
     let user = s.users.find((u) => u.email === email);
     if (!user) {
@@ -37,12 +38,12 @@ export async function POST(req: Request) {
         email,
         passwordHash: hashSecret(crypto.randomUUID()),
         fullName: info.name?.trim() || email.split("@")[0],
-        role: "USER",
-        tier: "FREE",
+        role: adminUser ? "ADMIN" : "USER",
+        tier: adminUser ? "PRO" : "FREE",
         authProvider: "GOOGLE",
         phoneNumber: null,
         phoneVerified: false,
-        targetScore: 650,
+        targetScore: adminUser ? 900 : 650,
         examDate: null,
         streakDays: 0,
         lastStudyDate: null,
@@ -52,6 +53,10 @@ export async function POST(req: Request) {
       s.users.push(user);
     } else {
       user.authProvider = "GOOGLE";
+      if (adminUser) {
+        user.role = "ADMIN";
+        user.tier = "PRO";
+      }
     }
     await persistUser(user);
     return NextResponse.json(await issueSessionAsync(s, user));

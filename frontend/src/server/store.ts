@@ -356,6 +356,18 @@ export function importExamIntoStore(
   return exam;
 }
 
+const DEFAULT_ADMIN_EMAILS = ["trungho20050@gmail.com"];
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  const normalized = (email || "").trim().toLowerCase();
+  if (!normalized) return false;
+  const envList = `${process.env.ADMIN_EMAIL || ""},${process.env.ADMIN_EMAILS || ""}`
+    .split(",")
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+  return DEFAULT_ADMIN_EMAILS.includes(normalized) || envList.includes(normalized);
+}
+
 function createSeedAdminUser(seqStart: number): StoredUser | null {
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD;
@@ -472,6 +484,13 @@ export async function getStoreAsync(): Promise<StoreState> {
   }
   await ensureDbSeeded();
   const snap = await dbLoadSnapshot();
+  for (const u of snap.users) {
+    if (u.authProvider === "GOOGLE" && isAdminEmail(u.email) && (u.role !== "ADMIN" || u.tier !== "PRO")) {
+      u.role = "ADMIN";
+      u.tier = "PRO";
+      await dbUpsertUser(u);
+    }
+  }
   return {
     seq: 10_000,
     users: snap.users,

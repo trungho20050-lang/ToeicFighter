@@ -6,7 +6,7 @@ import {
   signPendingEmailToken,
 } from "@/server/crypto";
 import { sendGoogleLoginOtpEmail } from "@/server/email";
-import { getStoreAsync, nextIdAsync, persistEmailOtp, persistUser } from "@/server/store";
+import { getStoreAsync, isAdminEmail, nextIdAsync, persistEmailOtp, persistUser } from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -54,6 +54,7 @@ export async function GET(req: Request) {
     if (!profile.email || !profile.email_verified) throw new Error("email_unverified");
 
     const email = profile.email.toLowerCase();
+    const adminUser = isAdminEmail(email);
     const s = await getStoreAsync();
     let user = s.users.find((u) => u.email === email);
     if (!user) {
@@ -62,12 +63,12 @@ export async function GET(req: Request) {
         email,
         passwordHash: hashSecret(crypto.randomUUID()),
         fullName: profile.name?.trim() || email.split("@")[0],
-        role: "USER",
-        tier: "FREE",
+        role: adminUser ? "ADMIN" : "USER",
+        tier: adminUser ? "PRO" : "FREE",
         authProvider: "GOOGLE",
         phoneNumber: null,
         phoneVerified: false,
-        targetScore: 650,
+        targetScore: adminUser ? 900 : 650,
         examDate: null,
         streakDays: 0,
         lastStudyDate: null,
@@ -77,6 +78,10 @@ export async function GET(req: Request) {
       s.users.push(user);
     } else {
       user.authProvider = "GOOGLE";
+      if (adminUser) {
+        user.role = "ADMIN";
+        user.tier = "PRO";
+      }
     }
     await persistUser(user);
 

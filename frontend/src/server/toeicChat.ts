@@ -5,7 +5,7 @@ import { verifyAccessToken } from "./crypto";
 import { isDatabaseConfigured } from "./db/client";
 import { dbGetChatCache, dbSaveChatCache } from "./db/repo";
 import { explainMistake, PART_LABELS_VI, TRAP_NAMES_VI } from "./domain";
-import { getStoreAsync } from "./store";
+import { getStoreAsync, isAdminEmail } from "./store";
 
 export interface ChatTurn {
   role: "user" | "assistant";
@@ -358,14 +358,14 @@ function buildChatCacheKey(message: string, context: ChatContextPayload | null):
   const normMsg = message.trim().toLowerCase().replace(/\s+/g, " ");
   const normCtx = context
     ? JSON.stringify({
-        p: context.partNumber ?? null,
-        q: context.questionContent ?? null,
-        o: context.options ?? null,
-        c: context.correctOption ?? null,
-        u: context.chosenOption ?? null,
-        w: context.word ?? null,
-        s: context.passageSnippet ?? null,
-      })
+      p: context.partNumber ?? null,
+      q: context.questionContent ?? null,
+      o: context.options ?? null,
+      c: context.correctOption ?? null,
+      u: context.chosenOption ?? null,
+      w: context.word ?? null,
+      s: context.passageSnippet ?? null,
+    })
     : "";
   const digest = createHash("sha256").update(`${normMsg}\n${normCtx}`).digest("hex").slice(0, 32);
   return `chat:v4:${digest}`;
@@ -1006,7 +1006,7 @@ export async function handleToeicChatRequest(req: Request): Promise<Response> {
     }
 
     const rateKey = `user:${claims.sub}`;
-    const maxRateReq = claims.role === "ADMIN" ? 60 : RATE_MAX_REQ;
+    const maxRateReq = claims.role === "ADMIN" || isAdminEmail(claims.email) ? 60 : RATE_MAX_REQ;
     const body = (await req.json().catch(() => ({}))) as ChatRequestBody;
     const wantsStream =
       body.stream === true || (req.headers.get("accept") || "").includes("text/event-stream");
