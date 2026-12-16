@@ -8,17 +8,9 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { AuthMascotAnimation } from "@/components/AuthMascotAnimation";
 import { ErrorBox, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
-import { cn, errMsg } from "@/lib/utils";
+import { errMsg } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import type { User } from "@/types/toeic";
-
-const LEVEL_OPTIONS = [
-  "Mất gốc (< 350)",
-  "Cơ bản (350–500)",
-  "Trung cấp (500–650)",
-  "Nâng cao (650+)",
-];
-const TARGET_PRESETS = [550, 650, 750, 850, 900];
 
 function CompleteProfileInner() {
   const router = useRouter();
@@ -29,9 +21,6 @@ function CompleteProfileInner() {
 
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [currentLevel, setCurrentLevel] = useState("Cơ bản (350–500)");
-  const [targetScore, setTargetScore] = useState("650");
-  const [examDate, setExamDate] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -42,9 +31,6 @@ function CompleteProfileInner() {
         : user.phoneNumber;
       setPhoneNumber((prev) => prev || local);
     }
-    if (user.currentLevel) setCurrentLevel(user.currentLevel);
-    if (user.targetScore) setTargetScore(String(user.targetScore));
-    if (user.examDate) setExamDate(user.examDate.slice(0, 10));
   }, [user]);
 
   useEffect(() => {
@@ -58,9 +44,6 @@ function CompleteProfileInner() {
       api.put<User>("/users/me/profile", {
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim(),
-        currentLevel,
-        targetScore: Number(targetScore) || 650,
-        examDate: examDate.trim() || null,
       }),
     onSuccess: (updated) => {
       setUser(updated);
@@ -149,75 +132,6 @@ function CompleteProfileInner() {
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 className="input font-mono"
               />
-            </div>
-
-            <div>
-              <span className="label">Trình độ tiếng Anh / TOEIC hiện tại *</span>
-              <div className="grid grid-cols-2 gap-2">
-                {LEVEL_OPTIONS.map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setCurrentLevel(lvl)}
-                    className={cn(
-                      "cursor-pointer rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors",
-                      currentLevel === lvl
-                        ? "border-brand-600 bg-brand-50 text-brand-800"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
-                    )}
-                  >
-                    {lvl}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="cp-target" className="label">Điểm mục tiêu TOEIC *</label>
-                <div className="mb-1.5 flex flex-wrap gap-1">
-                  {TARGET_PRESETS.map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setTargetScore(String(p))}
-                      className={cn(
-                        "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold transition-colors",
-                        Number(targetScore) === p
-                          ? "border-brand-600 bg-brand-600 text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-600 hover:border-brand-300",
-                      )}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  id="cp-target"
-                  name="targetScore"
-                  type="number"
-                  inputMode="numeric"
-                  min={250}
-                  max={990}
-                  step={5}
-                  required
-                  value={targetScore}
-                  onChange={(e) => setTargetScore(e.target.value)}
-                  className="input font-mono font-bold tabular-nums"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="cp-date" className="label">Ngày dự kiến thi</label>
-                <input
-                  id="cp-date"
-                  name="examDate"
-                  type="date"
-                  value={examDate}
-                  onChange={(e) => setExamDate(e.target.value)}
-                  className="input mt-6 font-mono"
-                />
-              </div>
             </div>
 
             {saveMut.isError && <ErrorBox error={errMsg(saveMut.error)} />}

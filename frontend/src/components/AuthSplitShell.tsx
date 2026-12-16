@@ -29,14 +29,6 @@ function GoogleIcon() {
   );
 }
 
-const TARGET_PRESETS = [550, 650, 750, 850, 900];
-const LEVEL_OPTIONS = [
-  "Mất gốc (< 350)",
-  "Cơ bản (350–500)",
-  "Trung cấp (500–650)",
-  "Nâng cao (650+)",
-];
-
 export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register" }) {
   const router = useRouter();
   const [tab, setTab] = useState<"login" | "register">(initialTab);
@@ -53,9 +45,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
   const [regPassword, setRegPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showRegPw, setShowRegPw] = useState(false);
-  const [currentLevel, setCurrentLevel] = useState("Cơ bản (350–500)");
-  const [targetScore, setTargetScore] = useState("750");
-  const [examDate, setExamDate] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
@@ -117,9 +106,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
         email: regEmail.trim(),
         password: regPassword,
         phoneNumber: phoneNumber.trim() || undefined,
-        currentLevel,
-        targetScore: Number(targetScore) || 750,
-        examDate: examDate || undefined,
       });
       router.push("/dashboard");
     } catch (e2) {
@@ -147,7 +133,7 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
             subcaption={
               tab === "login"
                 ? "Đăng nhập để tiếp tục chuỗi ngày học & luyện đề chuẩn 990."
-                : "Nhập đầy đủ mục tiêu để AI thiết kế lộ trình 30 ngày riêng cho bạn."
+                : "Đăng ký nhanh chỉ trong vài giây để bắt đầu luyện thi TOEIC."
             }
           />
 
@@ -162,7 +148,7 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
             </li>
             <li className="flex items-center gap-2.5">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-300" aria-hidden="true" />
-              Tài khoản Google mới sẽ nhập thêm SĐT &amp; mục tiêu học tập
+              Tài khoản Google mới sẽ nhập thêm họ tên &amp; số điện thoại liên hệ
             </li>
           </ul>
         </div>
@@ -286,7 +272,7 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                 <GoogleIcon /> Tiếp tục với Google
               </a>
               <p className="mt-2.5 text-center text-[11px] text-slate-500">
-                Nếu đăng nhập Google lần đầu, bạn sẽ nhập thêm họ tên, SĐT và mục tiêu học tập.
+                Nếu đăng nhập Google lần đầu, bạn sẽ nhập thêm họ tên và số điện thoại.
               </p>
             </>
           ) : (
@@ -296,7 +282,7 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                   Tạo tài khoản cá nhân
                 </h1>
                 <p className="text-sm text-slate-500">
-                  Đăng ký tài khoản riêng ToeicPulse với đầy đủ mục tiêu lộ trình TOEIC.
+                  Đăng ký tài khoản riêng ToeicPulse nhanh chóng chỉ với thông tin cơ bản.
                 </p>
               </div>
 
@@ -381,73 +367,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       className="input"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <span className="label">Trình độ TOEIC hiện tại</span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {LEVEL_OPTIONS.map((lvl) => (
-                      <button
-                        key={lvl}
-                        type="button"
-                        onClick={() => setCurrentLevel(lvl)}
-                        className={cn(
-                          "cursor-pointer rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition-colors",
-                          currentLevel === lvl
-                            ? "border-brand-600 bg-brand-50 text-brand-800"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
-                        )}
-                      >
-                        {lvl}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="reg-target" className="label">Điểm mục tiêu</label>
-                    <div className="mb-1.5 flex flex-wrap gap-1">
-                      {TARGET_PRESETS.map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setTargetScore(String(p))}
-                          className={cn(
-                            "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold transition-colors",
-                            Number(targetScore) === p
-                              ? "border-brand-600 bg-brand-600 text-white"
-                              : "border-slate-200 bg-slate-50 text-slate-600 hover:border-brand-300",
-                          )}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                    </div>
-                    <input
-                      id="reg-target"
-                      name="targetScore"
-                      type="number"
-                      inputMode="numeric"
-                      min={250}
-                      max={990}
-                      step={5}
-                      value={targetScore}
-                      onChange={(e) => setTargetScore(e.target.value)}
-                      className="input font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="reg-date" className="label">Ngày thi dự kiến</label>
-                    <input
-                      id="reg-date"
-                      name="examDate"
-                      type="date"
-                      value={examDate}
-                      onChange={(e) => setExamDate(e.target.value)}
-                      className="input mt-6 font-mono"
                     />
                   </div>
                 </div>
