@@ -96,6 +96,7 @@ export function buildAdminUsers(
   store: StoreState,
   filters?: { q?: string; activity?: string; provider?: string; tier?: string },
 ): AdminUsersResponse {
+  const nowMs = Date.now();
   const todayVn = getVietnamDateKey(0);
   const allItems: AdminUserItem[] = [];
 
@@ -131,17 +132,25 @@ export function buildAdminUsers(
     const quickTestScore = latestPlacement?.estimatedTotal ?? null;
     const dailySprintDoneToday = u.lastSprintDate === todayVn;
 
-    const latestAttemptAt = userAttempts
-      .map((a) => a.submittedAt || a.startedAt)
-      .filter(Boolean)
-      .sort()
-      .at(-1) ?? null;
+    const latestAttemptAt =
+      userAttempts
+        .map((a) => a.submittedAt || a.startedAt)
+        .filter(Boolean)
+        .sort()
+        .at(-1) ?? null;
 
     const effectiveLastActiveAt =
       [u.lastActiveAt, latestAttemptAt]
         .filter((x): x is string => Boolean(x))
         .sort()
         .at(-1) ?? null;
+
+    const activeSessionsCount = store.refreshTokens.filter(
+      (t) => t.userId === u.id && !t.revoked && t.expiresAt > nowMs,
+    ).length;
+
+    const accountStatus = u.accountStatus === "LOCKED" ? "LOCKED" : "ACTIVE";
+    const isLoggedIn = accountStatus !== "LOCKED" && Boolean(u.isLoggedIn || activeSessionsCount > 0);
 
     const activityStatus = classifyActivity({
       lastActiveAt: effectiveLastActiveAt,
@@ -168,6 +177,12 @@ export function buildAdminUsers(
       role: u.role,
       tier: u.tier,
       authProvider: u.authProvider,
+      accountStatus,
+      isLoggedIn,
+      loginCount: Math.max(0, Number(u.loginCount ?? 0)),
+      activeSessionsCount,
+      lastLoginAt: u.lastLoginAt ?? null,
+      lastLogoutAt: u.lastLogoutAt ?? null,
       profileCompleted: u.role === "ADMIN" || u.authProvider === "LOCAL" ? true : Boolean(u.profileCompleted),
       phoneNumber: u.phoneNumber,
       phoneLocal: toVietnamLocalPhone(u.phoneNumber),
@@ -199,12 +214,14 @@ export function buildAdminUsers(
 
   const summary = {
     totalUsers: allItems.length,
-    onlineNow: allItems.filter((x) => x.activityStatus === "ONLINE").length,
+    onlineNow: allItems.filter((x) => x.activityStatus === "ONLINE" && x.accountStatus !== "LOCKED").length,
+    loggedInNow: allItems.filter((x) => x.isLoggedIn).length,
     activeToday: allItems.filter(
       (x) => x.activityStatus === "ONLINE" || x.activityStatus === "ACTIVE_TODAY",
     ).length,
     completedQuickTest: allItems.filter((x) => x.quickTestScore !== null).length,
     proUsers: allItems.filter((x) => x.tier === "PRO").length,
+    lockedUsers: allItems.filter((x) => x.accountStatus === "LOCKED").length,
   };
 
   const q = (filters?.q || "").trim().toLowerCase();
@@ -214,7 +231,15 @@ export function buildAdminUsers(
 
   const items = allItems
     .filter((item) => {
-      if (activity !== "ALL" && item.activityStatus !== activity) return false;
+      if (activity === "LOCKED" && item.accountStatus !== "LOCKED") return false;
+      if (activity === "LOGGED_IN" && !item.isLoggedIn) return false;
+      if (activity === "LOGGED_OUT" && item.isLoggedIn) return false;
+      if (
+        (activity === "ONLINE" || activity === "ACTIVE_TODAY" || activity === "RECENT" || activity === "INACTIVE") &&
+        item.activityStatus !== activity
+      ) {
+        return false;
+      }
       if (provider !== "ALL" && item.authProvider !== provider) return false;
       if (tier !== "ALL" && item.tier !== tier) return false;
       if (q) {
@@ -232,6 +257,7 @@ export function buildAdminUsers(
       return true;
     })
     .sort((a, b) => {
+      if (a.isLoggedIn !== b.isLoggedIn) return Number(b.isLoggedIn) - Number(a.isLoggedIn);
       const rankDiff = ACTIVITY_RANK[b.activityStatus] - ACTIVITY_RANK[a.activityStatus];
       if (rankDiff !== 0) return rankDiff;
       const activeDiff = (b.lastActiveAt || "").localeCompare(a.lastActiveAt || "");

@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { hashSecret } from "@/server/crypto";
-import { getStoreAsync, isAdminEmail, issueSessionAsync, nextIdAsync, persistUser } from "@/server/store";
+import {
+  getStoreAsync,
+  isAdminEmail,
+  issueSessionAsync,
+  nextIdAsync,
+  persistUser,
+  recordUserLogin,
+} from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -54,17 +61,25 @@ export async function POST(req: Request) {
         currentLevel: null,
         lastActiveAt: nowIso,
         createdAt: nowIso,
+        accountStatus: "ACTIVE",
+        isLoggedIn: false,
+        loginCount: 0,
+        lastLoginAt: null,
+        lastLogoutAt: null,
       };
       s.users.push(user);
     } else {
       user.authProvider = "GOOGLE";
-      user.lastActiveAt = nowIso;
       if (adminUser) {
         user.role = "ADMIN";
         user.tier = "PRO";
         user.profileCompleted = true;
       }
     }
+    if (user.accountStatus === "LOCKED") {
+      return NextResponse.json({ error: "Tài khoản của bạn đang bị quản trị viên tạm khóa." }, { status: 403 });
+    }
+    recordUserLogin(user);
     await persistUser(user);
     return NextResponse.json(await issueSessionAsync(s, user));
   } catch {

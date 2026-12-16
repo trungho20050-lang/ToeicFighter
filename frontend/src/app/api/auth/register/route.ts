@@ -71,6 +71,11 @@ export async function POST(req: Request) {
       currentLevel: body.currentLevel?.trim().slice(0, 60) || null,
       lastActiveAt: nowIso,
       createdAt: nowIso,
+      accountStatus: "ACTIVE",
+      isLoggedIn: true,
+      loginCount: 1,
+      lastLoginAt: nowIso,
+      lastLogoutAt: null,
     };
     s.users.push(user);
     await persistUser(user);

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getStoreAsync, issueSessionAsync, revokeRefreshToken } from "@/server/store";
+import { getStoreAsync, issueSessionAsync, persistUser, revokeRefreshToken } from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -15,6 +15,12 @@ export async function POST(req: Request) {
     await revokeRefreshToken(rt.token);
     const user = s.users.find((u) => u.id === rt.userId);
     if (!user) return NextResponse.json({ error: "Không tìm thấy người dùng." }, { status: 401 });
+    if (user.accountStatus === "LOCKED") {
+      return NextResponse.json({ error: "Tài khoản của bạn đang bị quản trị viên tạm khóa." }, { status: 403 });
+    }
+    user.isLoggedIn = true;
+    user.lastActiveAt = new Date().toISOString();
+    await persistUser(user);
     return NextResponse.json(await issueSessionAsync(s, user));
   } catch {
     return NextResponse.json({ error: "Yêu cầu không hợp lệ." }, { status: 400 });

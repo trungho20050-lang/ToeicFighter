@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Download, Trash2, Upload, ShieldAlert, CheckCircle2, ImagePlus, Database,
-  HardDrive, Sparkles, Copy, Check, Loader2, Music,
+  HardDrive, Sparkles, Copy, Check, Loader2, Music, Crown,
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
@@ -125,6 +125,15 @@ export default function AdminExamsPage() {
 
   const delMut = useMutation({
     mutationFn: (id: string | number) => api.del<void>(`/admin/exams/${id}`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin-exams"] });
+      void qc.invalidateQueries({ queryKey: ["exams"] });
+    },
+  });
+
+  const toggleProMut = useMutation({
+    mutationFn: ({ id, isPro }: { id: string | number; isPro: boolean }) =>
+      api.patch<{ id: number; isPro: boolean }>(`/admin/exams/${id}`, { isPro }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin-exams"] });
       void qc.invalidateQueries({ queryKey: ["exams"] });
@@ -439,26 +448,47 @@ export default function AdminExamsPage() {
                 <th className="px-4 py-3">Mã đề</th>
                 <th className="px-4 py-3">Tên đề thi</th>
                 <th className="px-4 py-3">Loại</th>
+                <th className="px-4 py-3">Quyền truy cập</th>
                 <th className="px-4 py-3">Số câu</th>
                 <th className="px-4 py-3">Ngày tạo</th>
                 <th className="px-4 py-3 text-right">Xóa</th>
               </tr>
             </thead>
             <tbody className="divide-y">
-              {q.data?.map((e) => (
-                <tr key={String(e.id)} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-mono text-xs font-semibold text-brand-700">{e.code}</td>
-                  <td className="px-4 py-3 font-medium">{e.title}</td>
-                  <td className="px-4 py-3"><span className="badge bg-slate-100 text-slate-700">{e.type}</span></td>
-                  <td className="px-4 py-3">{e.totalQuestions} câu</td>
-                  <td className="px-4 py-3 text-xs text-slate-500">{new Date(e.createdAt).toLocaleDateString("vi-VN")}</td>
-                  <td className="px-4 py-3 text-right">
-                    <button type="button" onClick={() => delMut.mutate(e.id)} className="cursor-pointer rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" aria-label="Xóa đề">
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {q.data?.map((e) => {
+                const examIsPro = typeof e.isPro === "boolean" ? e.isPro : e.type === "FULL";
+                return (
+                  <tr key={String(e.id)} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-brand-700">{e.code}</td>
+                    <td className="px-4 py-3 font-medium">{e.title}</td>
+                    <td className="px-4 py-3"><span className="badge bg-slate-100 text-slate-700">{e.type}</span></td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        disabled={toggleProMut.isPending}
+                        onClick={() => toggleProMut.mutate({ id: e.id, isPro: !examIsPro })}
+                        title="Bấm để chuyển đổi FREE / PRO cho đề thi này"
+                        className={cn(
+                          "inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition",
+                          examIsPro
+                            ? "bg-accent-100 text-accent-800 hover:bg-accent-200"
+                            : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+                        )}
+                      >
+                        {examIsPro && <Crown className="h-3 w-3" aria-hidden="true" />}
+                        {examIsPro ? "PRO" : "FREE"}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3">{e.totalQuestions} câu</td>
+                    <td className="px-4 py-3 text-xs text-slate-500">{new Date(e.createdAt).toLocaleDateString("vi-VN")}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button type="button" onClick={() => delMut.mutate(e.id)} className="cursor-pointer rounded-lg p-1.5 text-rose-600 hover:bg-rose-50" aria-label="Xóa đề">
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

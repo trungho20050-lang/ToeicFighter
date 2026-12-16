@@ -1,6 +1,17 @@
 import { NextResponse } from "next/server";
-import { verifyPendingEmailToken, verifySecret } from "@/server/crypto";
-import { getStoreAsync, issueSessionAsync, persistEmailOtp, persistUser } from "@/server/store";
+import {
+  signTrustedDeviceToken,
+  TRUSTED_GOOGLE_COOKIE,
+  verifyPendingEmailToken,
+  verifySecret,
+} from "@/server/crypto";
+import {
+  getStoreAsync,
+  issueSessionAsync,
+  persistEmailOtp,
+  persistUser,
+  recordUserLogin,
+} from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -28,6 +39,12 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json({ code: "user_not_found", message: "Không tìm thấy tài khoản." }, { status: 404 });
     }
+    if (user.accountStatus === "LOCKED") {
+      return NextResponse.json(
+        { code: "account_locked", message: "Tài khoản của bạn đang bị quản trị viên tạm khóa." },
+        { status: 403 },
+      );
+    }
 
     const otp = [...s.emailOtps].reverse().find((o) => o.userId === user.id && o.email === claims.email && !o.isUsed);
     if (!otp) {
@@ -51,12 +68,22 @@ export async function POST(req: Request) {
 
     otp.isUsed = true;
     await persistEmailOtp(otp);
-    user.lastActiveAt = new Date().toISOString();
+    recordUserLogin(user);
     await persistUser(user);
     const session = await issueSessionAsync(s, user);
     const needsProfileCompletion =
       user.authProvider === "GOOGLE" && !user.profileCompleted && user.role !== "ADMIN";
-    return NextResponse.json({ ...session, next: claims.next, needsProfileCompletion });
+
+    const res = NextResponse.json({ ...session, next: claims.next, needsProfileCompletion });
+    const reqUrl = new URL(req.url);
+    res.cookies.set(TRUSTED_GOOGLE_COOKIE, signTrustedDeviceToken({ sub: user.id, email: user.email }), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: reqUrl.protocol === "https:",
+      path: "/",
+      maxAge: 30 * 86400,
+    });
+    return res;
   } catch {
     return NextResponse.json({ error: "Lỗi xác thực mã email." }, { status: 500 });
   }

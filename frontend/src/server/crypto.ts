@@ -92,6 +92,63 @@ export function verifyPendingEmailToken(token: string): PendingEmailClaims | nul
   }
 }
 
+export const TRUSTED_GOOGLE_COOKIE = "tp_trusted_google";
+
+export interface TrustedDeviceClaims {
+  purpose: "trusted_google";
+  sub: number;
+  email: string;
+  exp: number;
+}
+
+export function signTrustedDeviceToken(
+  payload: Omit<TrustedDeviceClaims, "purpose" | "exp">,
+  ttlSec = 30 * 86400,
+): string {
+  const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const body = b64url(
+    JSON.stringify({ ...payload, purpose: "trusted_google", exp: Math.floor(Date.now() / 1000) + ttlSec }),
+  );
+  const sig = crypto.createHmac("sha256", JWT_SECRET).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${sig}`;
+}
+
+export function verifyTrustedDeviceToken(token: string): TrustedDeviceClaims | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [h, b, sig] = parts;
+    const expected = crypto.createHmac("sha256", JWT_SECRET).update(`${h}.${b}`).digest("base64url");
+    const a = Buffer.from(sig);
+    const c = Buffer.from(expected);
+    if (a.length !== c.length || !crypto.timingSafeEqual(a, c)) return null;
+    const claims = JSON.parse(Buffer.from(b, "base64url").toString("utf8")) as TrustedDeviceClaims;
+    if (claims.purpose !== "trusted_google" || !claims.exp || claims.exp < Math.floor(Date.now() / 1000)) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+export function parseCookieValue(req: Request, name: string): string | null {
+  const hdr = req.headers.get("cookie");
+  if (!hdr) return null;
+  const pairs = hdr.split(";");
+  for (const pair of pairs) {
+    const eq = pair.indexOf("=");
+    if (eq === -1) continue;
+    const key = pair.slice(0, eq).trim();
+    if (key === name) {
+      try {
+        return decodeURIComponent(pair.slice(eq + 1).trim());
+      } catch {
+        return pair.slice(eq + 1).trim();
+      }
+    }
+  }
+  return null;
+}
+
 export function maskEmail(email: string): string {
   const [name, domain] = email.split("@");
   if (!name || !domain) return "***";

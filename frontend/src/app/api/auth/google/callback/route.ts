@@ -3,10 +3,22 @@ import {
   generate5DigitCode,
   hashSecret,
   maskEmail,
+  parseCookieValue,
   signPendingEmailToken,
+  signTrustedDeviceToken,
+  TRUSTED_GOOGLE_COOKIE,
+  verifyTrustedDeviceToken,
 } from "@/server/crypto";
 import { sendGoogleLoginOtpEmail } from "@/server/email";
-import { getStoreAsync, isAdminEmail, nextIdAsync, persistEmailOtp, persistUser } from "@/server/store";
+import {
+  getStoreAsync,
+  isAdminEmail,
+  issueSessionAsync,
+  nextIdAsync,
+  persistEmailOtp,
+  persistUser,
+  recordUserLogin,
+} from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -79,6 +91,11 @@ export async function GET(req: Request) {
         currentLevel: null,
         lastActiveAt: nowIso,
         createdAt: nowIso,
+        accountStatus: "ACTIVE",
+        isLoggedIn: false,
+        loginCount: 0,
+        lastLoginAt: null,
+        lastLogoutAt: null,
       };
       s.users.push(user);
     } else {
@@ -90,9 +107,42 @@ export async function GET(req: Request) {
         user.profileCompleted = true;
       }
     }
+
+    if (user.accountStatus === "LOCKED") {
+      const fail = new URL("/login", url.origin);
+      fail.searchParams.set("oauthError", "account_locked");
+      return NextResponse.redirect(fail);
+    }
+
+    // Fast path: trusted device cookie verified on this browser -> skip redundant 5-digit OTP
+    const trustedCookie = parseCookieValue(req, TRUSTED_GOOGLE_COOKIE);
+    const trustedClaims = trustedCookie ? verifyTrustedDeviceToken(trustedCookie) : null;
+    if (trustedClaims && trustedClaims.sub === user.id && trustedClaims.email === user.email) {
+      recordUserLogin(user);
+      await persistUser(user);
+      const session = await issueSessionAsync(s, user);
+      const callbackUrl = new URL("/auth/callback", url.origin);
+      const hash = new URLSearchParams({
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        next: nextPath,
+      });
+      callbackUrl.hash = hash.toString();
+
+      const res = NextResponse.redirect(callbackUrl);
+      res.cookies.set(TRUSTED_GOOGLE_COOKIE, signTrustedDeviceToken({ sub: user.id, email: user.email }), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: url.protocol === "https:",
+        path: "/",
+        maxAge: 30 * 86400,
+      });
+      return res;
+    }
+
     await persistUser(user);
 
-    // Generate 5-digit random code & send verification email with beloved teacher photo
+    // First-time / untrusted browser: send 5-digit OTP verification email with beloved teacher photo
     const otpCode = generate5DigitCode();
     const now = Date.now();
     const mailResult = await sendGoogleLoginOtpEmail({

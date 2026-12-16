@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const nextPath = url.searchParams.get("next")?.startsWith("/") ? url.searchParams.get("next")! : "/dashboard";
+  const loginHint = url.searchParams.get("login_hint")?.trim() || "";
+  const forceSwitch = url.searchParams.get("switch") === "1";
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
 
   if (!clientId) {
@@ -18,7 +20,11 @@ export async function GET(req: Request) {
   googleUrl.searchParams.set("redirect_uri", redirectUri);
   googleUrl.searchParams.set("response_type", "code");
   googleUrl.searchParams.set("scope", "openid email profile");
-  googleUrl.searchParams.set("prompt", "select_account");
+  if (loginHint && !forceSwitch) {
+    googleUrl.searchParams.set("login_hint", loginHint);
+  } else {
+    googleUrl.searchParams.set("prompt", "select_account");
+  }
   googleUrl.searchParams.set("state", state);
 
   return NextResponse.redirect(googleUrl);

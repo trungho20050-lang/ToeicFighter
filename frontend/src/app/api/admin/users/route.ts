@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { buildAdminUsers } from "@/server/adminUsers";
-import { getAuthUserFromStore, getStoreAsync, persistUser, toUserDto } from "@/server/store";
+import {
+  getAuthUserFromStore,
+  getStoreAsync,
+  persistUser,
+  revokeUserRefreshTokens,
+  toUserDto,
+} from "@/server/store";
 
 export const runtime = "nodejs";
 
@@ -35,6 +41,7 @@ export async function PATCH(req: Request) {
     userId?: unknown;
     tier?: unknown;
     targetScore?: unknown;
+    action?: unknown;
   };
   const userId = Number(body.userId);
   if (!Number.isFinite(userId) || userId <= 0) {
@@ -44,6 +51,34 @@ export async function PATCH(req: Request) {
   const target = store.users.find((u) => u.id === userId);
   if (!target) {
     return NextResponse.json({ error: "Không tìm thấy người dùng." }, { status: 404 });
+  }
+
+  if (body.action !== undefined) {
+    const action = String(body.action).toUpperCase();
+    if (target.role === "ADMIN") {
+      return NextResponse.json({ error: "Không thể khóa hoặc cưỡng chế đăng xuất tài khoản Quản trị viên." }, { status: 400 });
+    }
+    const nowIso = new Date().toISOString();
+    if (action === "LOCK") {
+      target.accountStatus = "LOCKED";
+      target.isLoggedIn = false;
+      target.lastLogoutAt = nowIso;
+      for (const rt of store.refreshTokens) {
+        if (rt.userId === target.id) rt.revoked = true;
+      }
+      await revokeUserRefreshTokens(target.id);
+    } else if (action === "UNLOCK") {
+      target.accountStatus = "ACTIVE";
+    } else if (action === "FORCE_LOGOUT") {
+      target.isLoggedIn = false;
+      target.lastLogoutAt = nowIso;
+      for (const rt of store.refreshTokens) {
+        if (rt.userId === target.id) rt.revoked = true;
+      }
+      await revokeUserRefreshTokens(target.id);
+    } else {
+      return NextResponse.json({ error: "Hành động không hợp lệ." }, { status: 422 });
+    }
   }
 
   if (body.tier !== undefined) {

@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { TOEIC_600_WORDS } from "@/data/toeic600";
+import { PRO_LIMITS, isUserPro } from "@/lib/proLimits";
 import { normalizeVietnamPhone } from "./crypto";
 import {
   applySm2, calcListening, calcReading, calcTotal, diagnosePlacement, explainMistake,
   lookupVocab, PACE_BENCHMARK_SEC, PART_LABELS_VI, TRAP_NAMES_VI, updateIrtTheta,
 } from "./domain";
 import { isDatabaseConfigured, pingDatabase } from "./db/client";
+import { dbConsumeDailyUsage, dbGetDailyUsage } from "./db/repo";
 import { isR2Configured } from "./r2";
 import {
   getAuthUserFromStore,
@@ -394,6 +396,30 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     return json(toUserDto(user));
   }
 
+  if (method === "GET" && path === "/users/me/usage") {
+    const usageDate = getVietnamDateKey();
+    const pro = isUserPro(user);
+    const daily = await dbGetDailyUsage(user.id, usageDate);
+    const flashcardsUsed = s.flashcards.filter((f) => f.userId === user.id).length;
+    return json({
+      tier: user.tier,
+      isPro: pro,
+      usageDate,
+      aiChat: {
+        used: daily.aiChatCount,
+        limit: pro ? null : PRO_LIMITS.FREE_AI_CHAT_PER_DAY,
+      },
+      aiExplain: {
+        used: daily.aiExplainCount,
+        limit: pro ? null : PRO_LIMITS.FREE_AI_EXPLAIN_PER_DAY,
+      },
+      flashcards: {
+        used: flashcardsUsed,
+        limit: pro ? null : PRO_LIMITS.FREE_FLASHCARDS_MAX,
+      },
+    });
+  }
+
   // ---------- Exams ----------
   if (method === "GET" && path === "/exams") {
     return json(
@@ -405,6 +431,7 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
           code: e.code,
           title: e.title,
           type: e.type,
+          isPro: typeof e.isPro === "boolean" ? e.isPro : e.type === "FULL",
           totalQuestions: Object.values(partCounts).reduce((a, b) => a + b, 0),
           durationSec: e.durationSec,
           partCounts,
@@ -431,6 +458,18 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     const b = (await req.json().catch(() => ({}))) as { examId?: number; mode?: string; parts?: number[] };
     const exam = s.exams.find((e) => e.id === Number(b.examId));
     if (!exam) return json({ error: "Không tìm thấy đề thi." }, 404);
+    const examIsPro = typeof exam.isPro === "boolean" ? exam.isPro : exam.type === "FULL";
+    if (examIsPro && !isUserPro(user)) {
+      return json(
+        {
+          error: `Đề thi "${exam.title}" dành riêng cho tài khoản PRO. Nâng cấp PRO để mở khóa toàn bộ kho đề!`,
+          code: "PRO_REQUIRED",
+          feature: "PRO_EXAM",
+          upgradeUrl: "/pricing",
+        },
+        403,
+      );
+    }
     const mode = b.mode?.toUpperCase() === "PRACTICE" ? "PRACTICE" : "EXAM";
     const selectedParts =
       mode === "EXAM"
@@ -739,6 +778,27 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
     const b = (await req.json().catch(() => ({}))) as { questionId?: number; chosenOption?: string };
     const qid = Number(b.questionId);
     const chosen = (b.chosenOption || "").trim().toUpperCase();
+    if (!isUserPro(user)) {
+      const quota = await dbConsumeDailyUsage(
+        user.id,
+        getVietnamDateKey(),
+        "aiExplainCount",
+        PRO_LIMITS.FREE_AI_EXPLAIN_PER_DAY,
+      );
+      if (!quota.allowed) {
+        return json(
+          {
+            error: `Bạn đã dùng hết ${PRO_LIMITS.FREE_AI_EXPLAIN_PER_DAY} lượt AI phân tích bẫy miễn phí hôm nay. Nâng cấp PRO để mở khóa không giới hạn!`,
+            code: "PRO_REQUIRED",
+            feature: "AI_EXPLAIN",
+            used: quota.used,
+            limit: quota.limit,
+            upgradeUrl: "/pricing",
+          },
+          403,
+        );
+      }
+    }
     const key = `${qid}:${chosen}`;
     const hit = s.aiCache.get(key);
     if (hit) {
@@ -978,11 +1038,30 @@ export async function dispatchApi(req: Request, slug: string[]): Promise<Respons
           code: e.code,
           title: e.title,
           type: e.type,
+          isPro: typeof e.isPro === "boolean" ? e.isPro : e.type === "FULL",
           status: e.status,
           totalQuestions: e.parts.reduce((a, p) => a + p.groups.reduce((b, g) => b + g.questions.length, 0), 0),
           createdAt: e.createdAt,
         })),
       );
+    }
+    const patchMatch = path.match(/^\/admin\/exams\/(\d+)$/);
+    if (method === "PATCH" && patchMatch) {
+      const examId = Number(patchMatch[1]);
+      const exam = s.exams.find((e) => e.id === examId);
+      if (!exam) return json({ error: "Không tìm thấy đề." }, 404);
+      const b = (await req.json().catch(() => ({}))) as { isPro?: unknown };
+      if (typeof b.isPro !== "boolean") {
+        return json({ error: "Thiếu trường isPro hợp lệ." }, 400);
+      }
+      exam.isPro = b.isPro;
+      await persistExam(exam);
+      return json({
+        id: exam.id,
+        code: exam.code,
+        title: exam.title,
+        isPro: exam.isPro,
+      });
     }
     if (method === "POST" && path === "/admin/exams/import") {
       const raw = (await req.json().catch(() => null)) as RawExamJson | null;

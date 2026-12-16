@@ -17,6 +17,7 @@ const STUDY_LINKS = [
   { href: "/flashcards", label: "Flashcard SRS SM-2" },
   { href: "/mistakes", label: "Sổ tay lỗi sai AI" },
   { href: "/analytics", label: "Phân tích & Pace Tracker" },
+  { href: "/pricing", label: "Gói học PRO" },
 ];
 
 export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" }) {
@@ -44,6 +45,9 @@ export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" 
             </Link>
             <Link href="/quick-test" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
               Test nhanh
+            </Link>
+            <Link href="/pricing" className="font-semibold text-accent-600 transition-colors hover:text-accent-700">
+              Gói PRO
             </Link>
             <button
               type="button"

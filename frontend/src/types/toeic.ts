@@ -14,6 +14,11 @@ export interface User {
   currentLevel?: string | null;
   lastActiveAt?: string | null;
   createdAt?: string | null;
+  accountStatus?: "ACTIVE" | "LOCKED";
+  isLoggedIn?: boolean;
+  loginCount?: number;
+  lastLoginAt?: string | null;
+  lastLogoutAt?: string | null;
 }
 export type AdminUserActivityStatus = "ONLINE" | "ACTIVE_TODAY" | "RECENT" | "INACTIVE";
 export interface AdminUserItem {
@@ -23,6 +28,12 @@ export interface AdminUserItem {
   role: Role;
   tier: "FREE" | "PRO";
   authProvider: "LOCAL" | "GOOGLE";
+  accountStatus: "ACTIVE" | "LOCKED";
+  isLoggedIn: boolean;
+  loginCount: number;
+  activeSessionsCount: number;
+  lastLoginAt: string | null;
+  lastLogoutAt: string | null;
   profileCompleted: boolean;
   phoneNumber: string | null;
   phoneLocal: string | null;
@@ -54,9 +65,11 @@ export interface AdminUsersResponse {
   summary: {
     totalUsers: number;
     onlineNow: number;
+    loggedInNow: number;
     activeToday: number;
     completedQuickTest: number;
     proUsers: number;
+    lockedUsers: number;
   };
   items: AdminUserItem[];
 }
@@ -100,7 +113,7 @@ export interface AdminLeadsResponse {
 export interface AuthResult { accessToken: string; refreshToken: string; user: User }
 
 export interface ExamSummary {
-  id: Id; code: string; title: string; type: string; totalQuestions: number;
+  id: Id; code: string; title: string; type: string; isPro?: boolean; totalQuestions: number;
   durationSec: number; partCounts: Record<string, number>;
 }
 export type Mode = "EXAM" | "PRACTICE";
@@ -215,7 +228,16 @@ export interface SprintCompleteResult {
   user?: User;
 }
 export interface AdminExam {
-  id: Id; code: string; title: string; type: string; status: string; totalQuestions: number; createdAt: string;
+  id: Id; code: string; title: string; type: string; isPro?: boolean; status: string; totalQuestions: number; createdAt: string;
+}
+
+export interface UserUsageSummary {
+  tier: string;
+  isPro: boolean;
+  usageDate: string;
+  aiChat: { used: number; limit: number | null };
+  aiExplain: { used: number; limit: number | null };
+  flashcards: { used: number; limit: number | null };
 }
 
 export const PART_LABELS: Record<number, string> = {

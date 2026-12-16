@@ -9,11 +9,14 @@ import {
   Eye,
   Flame,
   Gauge,
+  Lock,
+  LogOut,
   Mail,
   Phone,
   Search,
   ShieldAlert,
   Sparkles,
+  Unlock,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -101,9 +104,12 @@ export default function AdminUsersPage() {
     refetchInterval: 30_000,
   });
 
-  const tierMut = useMutation({
-    mutationFn: ({ userId, tier }: { userId: number; tier: "FREE" | "PRO" }) =>
-      api.patch("/admin/users", { userId, tier }),
+  const adminPatchMut = useMutation({
+    mutationFn: (payload: {
+      userId: number;
+      tier?: "FREE" | "PRO";
+      action?: "LOCK" | "UNLOCK" | "FORCE_LOGOUT";
+    }) => api.patch("/admin/users", payload),
     onSuccess: () => {
       setActionError("");
       void qc.invalidateQueries({ queryKey: ["admin-users"] });
@@ -129,8 +135,8 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Quản lý người dùng (Users)"
-        subtitle="Theo dõi thông tin học viên, trạng thái hoạt động, tiến độ đã học (đề thi, Flashcard SRS, lỗi sai) và điểm Test nhanh TOEIC."
+        title="Quản lý & Kiểm soát người dùng"
+        subtitle="Theo dõi trạng thái đăng nhập/đăng xuất, thiết bị ghi nhớ, tiến độ học tập, điểm Test nhanh và kiểm soát khóa/đăng xuất phiên người dùng."
       />
 
       {summary && (
@@ -138,13 +144,13 @@ export default function AdminUsersPage() {
           <Stat
             label="Tổng người dùng"
             value={summary.totalUsers}
-            hint="Tất cả tài khoản Google & ToeicPulse"
+            hint={summary.lockedUsers > 0 ? `${summary.lockedUsers} tài khoản đang khóa` : "Tất cả Google & ToeicPulse"}
             icon={<Users className="h-4 w-4 text-brand-600" aria-hidden="true" />}
           />
           <Stat
-            label="Hoạt động hôm nay"
-            value={summary.activeToday}
-            hint={`${summary.onlineNow} người đang online (15p gần nhất)`}
+            label="Đang đăng nhập"
+            value={summary.loggedInNow}
+            hint={`${summary.onlineNow} đang online · ${summary.activeToday} học hôm nay`}
             accent="text-emerald-700"
             icon={<Activity className="h-4 w-4 text-emerald-600" aria-hidden="true" />}
           />
@@ -172,7 +178,7 @@ export default function AdminUsersPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo họ tên, email, SĐT hoặc trình độ…"
+            placeholder="Tìm theo họ tên, email hoặc số điện thoại…"
             aria-label="Tìm kiếm người dùng"
             className="input pl-9 text-sm"
           />
@@ -180,14 +186,17 @@ export default function AdminUsersPage() {
         <select
           value={activityFilter}
           onChange={(e) => setActivityFilter(e.target.value)}
-          aria-label="Lọc theo trạng thái hoạt động"
-          className="input w-full text-sm sm:w-44"
+          aria-label="Lọc theo tình trạng người dùng"
+          className="input w-full text-sm sm:w-48"
         >
-          <option value="ALL">Mọi trạng thái</option>
-          <option value="ONLINE">Đang online</option>
+          <option value="ALL">Mọi tình trạng</option>
+          <option value="ONLINE">Đang online (15p)</option>
+          <option value="LOGGED_IN">Đang đăng nhập</option>
+          <option value="LOGGED_OUT">Đã đăng xuất</option>
           <option value="ACTIVE_TODAY">Học hôm nay</option>
           <option value="RECENT">7 ngày gần đây</option>
           <option value="INACTIVE">Chưa hoạt động</option>
+          <option value="LOCKED">Tài khoản bị khóa</option>
         </select>
         <select
           value={providerFilter}
@@ -221,21 +230,22 @@ export default function AdminUsersPage() {
         <Empty>Không tìm thấy người dùng nào khớp với bộ lọc hiện tại.</Empty>
       ) : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full min-w-[1040px] text-left text-sm">
+          <table className="w-full min-w-[1140px] text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-4 py-3.5">Người dùng</th>
-                <th className="px-4 py-3.5">Hoạt động</th>
+                <th className="px-4 py-3.5">Phiên &amp; Tình trạng</th>
                 <th className="px-4 py-3.5">Tiến độ đã học</th>
                 <th className="px-4 py-3.5">Điểm Test nhanh</th>
-                <th className="px-4 py-3.5 text-right">Thao tác</th>
+                <th className="px-4 py-3.5 text-right">Kiểm soát</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {items.map((u) => {
                 const act = ACTIVITY_META[u.activityStatus];
+                const locked = u.accountStatus === "LOCKED";
                 return (
-                  <tr key={u.userId} className="align-top transition-colors hover:bg-slate-50/75">
+                  <tr key={u.userId} className={cn("align-top transition-colors hover:bg-slate-50/75", locked && "bg-rose-50/35")}>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-bold text-slate-900">{u.fullName}</span>
@@ -284,21 +294,56 @@ export default function AdminUsersPage() {
                             {u.phoneVerified ? "Đã OTP" : "Chưa OTP"}
                           </span>
                         )}
-                        {u.currentLevel && (
-                          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
-                            Trình độ: {u.currentLevel}
-                          </span>
-                        )}
                       </div>
                     </td>
 
                     <td className="px-4 py-3.5">
-                      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold", act.badgeCls)}>
-                        <span className={cn("h-2 w-2 rounded-full", act.dotCls)} aria-hidden="true" />
-                        {act.label}
-                      </span>
-                      <div className="mt-1.5 text-xs text-slate-500">
-                        Truy cập: <span className="font-mono text-slate-700">{fmtTime(u.lastActiveAt)}</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {locked ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">
+                            <Lock className="h-3 w-3" aria-hidden="true" /> Đã khóa
+                          </span>
+                        ) : (
+                          <>
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold",
+                                u.isLoggedIn
+                                  ? "border border-brand-200 bg-brand-50 text-brand-700"
+                                  : "border border-slate-200 bg-slate-100 text-slate-600",
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "h-2 w-2 rounded-full",
+                                  u.isLoggedIn ? "bg-brand-500" : "bg-slate-400",
+                                )}
+                                aria-hidden="true"
+                              />
+                              {u.isLoggedIn ? "Đang đăng nhập" : "Đã đăng xuất"}
+                            </span>
+                            {u.activityStatus === "ONLINE" && (
+                              <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold", act.badgeCls)}>
+                                <span className={cn("h-1.5 w-1.5 rounded-full", act.dotCls)} aria-hidden="true" />
+                                Online
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+
+                      <div className="mt-1.5 space-y-0.5 text-xs text-slate-500 tabular-nums">
+                        <div>
+                          Đăng nhập: <span className="font-mono text-slate-700">{u.loginCount} lần</span> · {u.activeSessionsCount} phiên mở
+                        </div>
+                        <div>
+                          Hoạt động: <span className="font-mono text-slate-700">{fmtTime(u.lastActiveAt)}</span>
+                        </div>
+                        {u.lastLogoutAt && !u.isLoggedIn && (
+                          <div>
+                            Đăng xuất: <span className="font-mono text-slate-600">{fmtTime(u.lastLogoutAt)}</span>
+                          </div>
+                        )}
                       </div>
                       <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent-700 tabular-nums">
                         <Flame className="h-3.5 w-3.5 text-accent-600" aria-hidden="true" />
@@ -354,26 +399,69 @@ export default function AdminUsersPage() {
                     </td>
 
                     <td className="px-4 py-3.5 text-right">
-                      <div className="inline-flex items-center justify-end gap-1.5">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
                         {u.role !== "ADMIN" && (
-                          <button
-                            type="button"
-                            disabled={tierMut.isPending}
-                            onClick={() =>
-                              tierMut.mutate({
-                                userId: u.userId,
-                                tier: u.tier === "PRO" ? "FREE" : "PRO",
-                              })
-                            }
-                            className={cn(
-                              "cursor-pointer rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
-                              u.tier === "PRO"
-                                ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                                : "border-accent-200 bg-accent-50 text-accent-700 hover:bg-accent-100",
+                          <>
+                            <button
+                              type="button"
+                              disabled={adminPatchMut.isPending}
+                              onClick={() =>
+                                adminPatchMut.mutate({
+                                  userId: u.userId,
+                                  tier: u.tier === "PRO" ? "FREE" : "PRO",
+                                })
+                              }
+                              className={cn(
+                                "cursor-pointer rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
+                                u.tier === "PRO"
+                                  ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                  : "border-accent-200 bg-accent-50 text-accent-700 hover:bg-accent-100",
+                              )}
+                            >
+                              {u.tier === "PRO" ? "Hạ FREE" : "Nâng PRO"}
+                            </button>
+
+                            {(u.isLoggedIn || u.activeSessionsCount > 0) && (
+                              <button
+                                type="button"
+                                disabled={adminPatchMut.isPending}
+                                onClick={() =>
+                                  adminPatchMut.mutate({ userId: u.userId, action: "FORCE_LOGOUT" })
+                                }
+                                title="Thu hồi phiên đăng nhập hiện tại"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                              >
+                                <LogOut className="h-3.5 w-3.5" aria-hidden="true" /> Đá phiên
+                              </button>
                             )}
-                          >
-                            {u.tier === "PRO" ? "Hạ FREE" : "Nâng PRO"}
-                          </button>
+
+                            <button
+                              type="button"
+                              disabled={adminPatchMut.isPending}
+                              onClick={() =>
+                                adminPatchMut.mutate({
+                                  userId: u.userId,
+                                  action: locked ? "UNLOCK" : "LOCK",
+                                })
+                              }
+                              className={cn(
+                                "inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500",
+                                locked
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                  : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100",
+                              )}
+                            >
+                              {locked ? (
+                                <>
+                                  <Unlock className="h-3.5 w-3.5" aria-hidden="true" /> Mở khóa
+                                </>
+                              ) : (
+                                <>
+                                  <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Khóa
+                                </>
+                              )}
+                            </button>
+                          </>
                         )}
                         <button
                           type="button"
@@ -413,6 +501,25 @@ export default function AdminUsersPage() {
                 </div>
               </div>
               <div>
+                <div className="text-xs font-semibold uppercase text-slate-400">Trạng thái phiên &amp; Tài khoản</div>
+                <div className="mt-0.5 font-semibold text-slate-900">
+                  {detailUser.accountStatus === "LOCKED"
+                    ? "Đã bị khóa"
+                    : detailUser.isLoggedIn
+                      ? `Đang đăng nhập (${detailUser.activeSessionsCount} phiên)`
+                      : "Đã đăng xuất"}{" "}
+                  · {detailUser.loginCount} lượt đăng nhập
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-semibold uppercase text-slate-400">Đăng nhập / Đăng xuất cuối</div>
+                <div className="mt-0.5 font-mono text-xs text-slate-800">
+                  Vào: {fmtTime(detailUser.lastLoginAt)}
+                  <br />
+                  Ra: {fmtTime(detailUser.lastLogoutAt)}
+                </div>
+              </div>
+              <div>
                 <div className="text-xs font-semibold uppercase text-slate-400">Nguồn đăng nhập</div>
                 <div className="mt-0.5 font-semibold text-slate-900">
                   {detailUser.authProvider === "GOOGLE" ? "Google OAuth" : "Tài khoản ToeicPulse"} ·{" "}
@@ -420,10 +527,8 @@ export default function AdminUsersPage() {
                 </div>
               </div>
               <div>
-                <div className="text-xs font-semibold uppercase text-slate-400">Trình độ &amp; Ngày tham gia</div>
-                <div className="mt-0.5 font-semibold text-slate-900">
-                  {detailUser.currentLevel || "Chưa khai báo"} · {fmtDate(detailUser.createdAt)}
-                </div>
+                <div className="text-xs font-semibold uppercase text-slate-400">Ngày tham gia</div>
+                <div className="mt-0.5 font-semibold text-slate-900">{fmtDate(detailUser.createdAt)}</div>
               </div>
             </div>
 

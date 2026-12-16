@@ -43,6 +43,11 @@ export interface StoredUser {
   currentLevel: string | null;
   lastActiveAt: string | null;
   createdAt: string | null;
+  accountStatus: "ACTIVE" | "LOCKED";
+  isLoggedIn: boolean;
+  loginCount: number;
+  lastLoginAt: string | null;
+  lastLogoutAt: string | null;
 }
 
 export interface StoredRefreshToken {
@@ -115,6 +120,7 @@ export interface StoredExam {
   code: string;
   title: string;
   type: string;
+  isPro?: boolean;
   durationSec: number;
   status: string;
   createdAt: string;
@@ -180,6 +186,7 @@ export interface RawExamJson {
   code: string;
   title: string;
   type?: string;
+  isPro?: boolean;
   durationSec?: number;
   parts: {
     partNumber: number;
@@ -265,6 +272,11 @@ export function toUserDto(u: StoredUser): User {
     currentLevel: u.currentLevel,
     lastActiveAt: u.lastActiveAt,
     createdAt: u.createdAt,
+    accountStatus: u.accountStatus,
+    isLoggedIn: u.isLoggedIn,
+    loginCount: u.loginCount,
+    lastLoginAt: u.lastLoginAt,
+    lastLogoutAt: u.lastLogoutAt,
   };
 }
 
@@ -300,11 +312,13 @@ export function importExamIntoStore(
     return localSeq;
   };
   const examId = alloc();
+  const examType = (raw.type || "MINI").toUpperCase();
   const exam: StoredExam = {
     id: examId,
     code: raw.code.trim(),
     title: raw.title.trim(),
-    type: (raw.type || "MINI").toUpperCase(),
+    type: examType,
+    isPro: typeof raw.isPro === "boolean" ? raw.isPro : examType === "FULL",
     durationSec: raw.durationSec && raw.durationSec > 0 ? raw.durationSec : 2700,
     status: "PUBLISHED",
     createdAt: new Date().toISOString(),
@@ -400,6 +414,11 @@ function createSeedAdminUser(seqStart: number): StoredUser | null {
     currentLevel: "900+",
     lastActiveAt: null,
     createdAt: new Date().toISOString(),
+    accountStatus: "ACTIVE",
+    isLoggedIn: false,
+    loginCount: 0,
+    lastLoginAt: null,
+    lastLogoutAt: null,
   };
 }
 
@@ -530,7 +549,7 @@ export async function nextIdAsync(s: StoreState): Promise<number> {
 export function issueSession(s: StoreState, user: StoredUser): AuthResult {
   const accessToken = signAccessToken({ sub: user.id, email: user.email, role: user.role });
   const refreshToken = createRefreshTokenValue();
-  s.refreshTokens.push({ token: refreshToken, userId: user.id, expiresAt: Date.now() + 7 * 86400_000, revoked: false });
+  s.refreshTokens.push({ token: refreshToken, userId: user.id, expiresAt: Date.now() + 30 * 86400_000, revoked: false });
   return { accessToken, refreshToken, user: toUserDto(user) };
 }
 
@@ -540,7 +559,7 @@ export async function issueSessionAsync(s: StoreState, user: StoredUser): Promis
   const rt: StoredRefreshToken = {
     token: refreshToken,
     userId: user.id,
-    expiresAt: Date.now() + 7 * 86400_000,
+    expiresAt: Date.now() + 30 * 86400_000,
     revoked: false,
   };
   s.refreshTokens.push(rt);
@@ -555,7 +574,9 @@ export function getAuthUser(req: Request): StoredUser | null {
   if (!hdr?.startsWith("Bearer ")) return null;
   const claims = verifyAccessToken(hdr.slice(7).trim());
   if (!claims) return null;
-  return getStore().users.find((u) => u.id === claims.sub) ?? null;
+  const u = getStore().users.find((x) => x.id === claims.sub) ?? null;
+  if (!u || u.accountStatus === "LOCKED") return null;
+  return u;
 }
 
 export function getAuthUserFromStore(req: Request, s: StoreState): StoredUser | null {
@@ -563,7 +584,9 @@ export function getAuthUserFromStore(req: Request, s: StoreState): StoredUser | 
   if (!hdr?.startsWith("Bearer ")) return null;
   const claims = verifyAccessToken(hdr.slice(7).trim());
   if (!claims) return null;
-  return s.users.find((u) => u.id === claims.sub) ?? null;
+  const u = s.users.find((x) => x.id === claims.sub) ?? null;
+  if (!u || u.accountStatus === "LOCKED") return null;
+  return u;
 }
 
 export async function getAuthUserAsync(req: Request, existingStore?: StoreState): Promise<StoredUser | null> {
@@ -571,14 +594,27 @@ export async function getAuthUserAsync(req: Request, existingStore?: StoreState)
   return getAuthUserFromStore(req, s);
 }
 
+export function recordUserLogin(u: StoredUser): void {
+  const nowIso = new Date().toISOString();
+  u.isLoggedIn = true;
+  u.loginCount = Math.max(0, Number(u.loginCount || 0)) + 1;
+  u.lastLoginAt = nowIso;
+  u.lastActiveAt = nowIso;
+}
+
 export function touchUserActivity(u: StoredUser): boolean {
   const nowMs = Date.now();
   const prevMs = u.lastActiveAt ? Date.parse(u.lastActiveAt) : 0;
+  let changed = false;
+  if (!u.isLoggedIn) {
+    u.isLoggedIn = true;
+    changed = true;
+  }
   if (!prevMs || Number.isNaN(prevMs) || nowMs - prevMs >= 5 * 60_000) {
     u.lastActiveAt = new Date(nowMs).toISOString();
-    return true;
+    changed = true;
   }
-  return false;
+  return changed;
 }
 
 export function updateStreak(u: StoredUser): { changed: boolean; streakDays: number } {

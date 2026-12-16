@@ -14,6 +14,7 @@ import {
   Maximize2,
   ChevronRight,
   ChevronLeft,
+  Crown,
 } from "lucide-react";
 import { useChatStore } from "@/stores/chatStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -78,6 +79,7 @@ export function ToeicChatWidget() {
   const hydrated = useAuthStore((s) => s.hydrated);
   const isLoggedIn = Boolean(token && user);
   const [authRequired, setAuthRequired] = useState(false);
+  const [proRequiredMsg, setProRequiredMsg] = useState("");
   const [compactFab, setCompactFab] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
   const [loading, setLoading] = useState(false);
@@ -133,6 +135,7 @@ export function ToeicChatWidget() {
     if (!text || loading) return;
 
     setError("");
+    setProRequiredMsg("");
     const priorHistory = messages
       .filter((m) => m.id !== "welcome")
       .slice(-6)
@@ -239,9 +242,15 @@ export function ToeicChatWidget() {
           inScope?: boolean;
           error?: string;
           requiresAuth?: boolean;
+          code?: string;
         };
         if (res.status === 401 || data.requiresAuth) {
           setAuthRequired(true);
+          setError("");
+        } else if (res.status === 403 && data.code === "PRO_REQUIRED") {
+          setProRequiredMsg(
+            data.error || "Bạn đã hết lượt hỏi AI miễn phí hôm nay. Nâng cấp PRO để hỏi không giới hạn!",
+          );
           setError("");
         } else if (!res.ok) {
           setError(data.error || "Không thể gửi tin nhắn lúc này.");
@@ -545,6 +554,19 @@ export function ToeicChatWidget() {
                 )}
                 <div ref={endRef} />
               </div>
+
+              {proRequiredMsg && (
+                <div role="alert" className="border-t border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                  <div className="font-semibold">{proRequiredMsg}</div>
+                  <Link
+                    href="/pricing"
+                    onClick={() => setOpen(false)}
+                    className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-accent-600"
+                  >
+                    <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Nâng cấp PRO ngay
+                  </Link>
+                </div>
+              )}
 
               {error && (
                 <div role="alert" className="border-t border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700">

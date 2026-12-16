@@ -22,6 +22,11 @@ CREATE TABLE IF NOT EXISTS tp_users (
   profile_completed BOOLEAN NOT NULL DEFAULT FALSE,
   current_level TEXT,
   last_active_at TIMESTAMPTZ,
+  account_status TEXT NOT NULL DEFAULT 'ACTIVE',
+  is_logged_in BOOLEAN NOT NULL DEFAULT FALSE,
+  login_count INTEGER NOT NULL DEFAULT 0,
+  last_login_at TIMESTAMPTZ,
+  last_logout_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -146,4 +151,13 @@ CREATE TABLE IF NOT EXISTS tp_lead_crm (
   lead_status TEXT NOT NULL DEFAULT 'NEW',
   notes TEXT NOT NULL DEFAULT '',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS tp_daily_usage (
+  user_id BIGINT NOT NULL REFERENCES tp_users(id) ON DELETE CASCADE,
+  usage_date TEXT NOT NULL,
+  ai_chat_count INT NOT NULL DEFAULT 0,
+  ai_explain_count INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, usage_date)
 );

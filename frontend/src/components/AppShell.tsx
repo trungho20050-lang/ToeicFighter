@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, Users, UserCog, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight,
+  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, Users, UserCog, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight, Crown,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -33,6 +33,7 @@ const BASE_GROUPS: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/daily-sprint", label: "Daily Sprint", icon: Zap },
+      { href: "/pricing", label: "Gói PRO", icon: Crown },
     ],
   },
   {
@@ -55,7 +56,7 @@ const BASE_GROUPS: NavGroup[] = [
 ];
 
 const PUBLIC = ["/", "/login", "/register", "/logout", "/auth/callback", "/auth/verify-email"];
-const PUBLIC_OR_AUTH = ["/quick-test", "/vocabulary"];
+const PUBLIC_OR_AUTH = ["/quick-test", "/vocabulary", "/pricing"];
 const HIDE_CHAT_ROUTES = [
   "/login",
   "/register",
@@ -88,6 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     queryFn: () => api.get<User>("/users/me"),
     enabled: !!accessToken,
     staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 
   useEffect(() => {
@@ -297,6 +299,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           )}
         </div>
+      )}
+      {user && user.tier !== "PRO" && user.role !== "ADMIN" && (
+        <Link
+          href="/pricing"
+          className="mt-2.5 flex items-center justify-between rounded-lg bg-gradient-to-r from-accent-500 to-accent-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Nâng cấp PRO
+          </span>
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
       )}
     </div>
   );

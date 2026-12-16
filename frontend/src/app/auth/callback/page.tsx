@@ -27,7 +27,15 @@ export default function AuthCallbackPage() {
       .get<User>("/users/me")
       .then((user) => {
         useAuthStore.getState().setSession(accessToken, refreshToken, user);
-        router.replace(next);
+        const mustCompleteProfile =
+          user.authProvider === "GOOGLE" &&
+          user.profileCompleted === false &&
+          user.role !== "ADMIN";
+        if (mustCompleteProfile) {
+          router.replace(`/auth/complete-profile?next=${encodeURIComponent(next)}`);
+        } else {
+          router.replace(next);
+        }
       })
       .catch(() => {
         useAuthStore.getState().logout();

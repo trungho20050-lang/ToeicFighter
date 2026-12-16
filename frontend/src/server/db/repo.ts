@@ -33,11 +33,21 @@ const SCHEMA_STATEMENTS: string[] = [
     profile_completed BOOLEAN NOT NULL DEFAULT FALSE,
     current_level TEXT,
     last_active_at TIMESTAMPTZ,
+    account_status TEXT NOT NULL DEFAULT 'ACTIVE',
+    is_logged_in BOOLEAN NOT NULL DEFAULT FALSE,
+    login_count INTEGER NOT NULL DEFAULT 0,
+    last_login_at TIMESTAMPTZ,
+    last_logout_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
   `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS profile_completed BOOLEAN NOT NULL DEFAULT FALSE`,
   `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS current_level TEXT`,
   `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ`,
+  `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS account_status TEXT NOT NULL DEFAULT 'ACTIVE'`,
+  `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS is_logged_in BOOLEAN NOT NULL DEFAULT FALSE`,
+  `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS login_count INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ`,
+  `ALTER TABLE tp_users ADD COLUMN IF NOT EXISTS last_logout_at TIMESTAMPTZ`,
   `CREATE TABLE IF NOT EXISTS tp_refresh_tokens (
     token TEXT PRIMARY KEY,
     user_id BIGINT NOT NULL REFERENCES tp_users(id) ON DELETE CASCADE,
@@ -149,6 +159,14 @@ const SCHEMA_STATEMENTS: string[] = [
     lead_status TEXT NOT NULL DEFAULT 'NEW',
     notes TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS tp_daily_usage (
+    user_id BIGINT NOT NULL REFERENCES tp_users(id) ON DELETE CASCADE,
+    usage_date TEXT NOT NULL,
+    ai_chat_count INT NOT NULL DEFAULT 0,
+    ai_explain_count INT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, usage_date)
   )`,
 ];
 
@@ -268,6 +286,11 @@ export async function dbLoadSnapshot(): Promise<DbSnapshot> {
     currentLevel: r.current_level ? String(r.current_level) : null,
     lastActiveAt: r.last_active_at ? new Date(r.last_active_at as string | Date).toISOString() : null,
     createdAt: r.created_at ? new Date(r.created_at as string | Date).toISOString() : null,
+    accountStatus: r.account_status === "LOCKED" ? "LOCKED" : "ACTIVE",
+    isLoggedIn: Boolean(r.is_logged_in),
+    loginCount: Number(r.login_count ?? 0),
+    lastLoginAt: r.last_login_at ? new Date(r.last_login_at as string | Date).toISOString() : null,
+    lastLogoutAt: r.last_logout_at ? new Date(r.last_logout_at as string | Date).toISOString() : null,
   }));
 
   const refreshTokens: StoredRefreshToken[] = tokensRes.rows.map((r) => ({
@@ -378,8 +401,9 @@ export async function dbUpsertUser(u: StoredUser): Promise<void> {
       id, email, password_hash, full_name, role, tier, auth_provider,
       phone_number, phone_verified, target_score, exam_date, streak_days,
       last_study_date, last_sprint_date, has_completed_placement,
-      profile_completed, current_level, last_active_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+      profile_completed, current_level, last_active_at,
+      account_status, is_logged_in, login_count, last_login_at, last_logout_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
     ON CONFLICT (email) DO UPDATE SET
       password_hash = EXCLUDED.password_hash,
       full_name = EXCLUDED.full_name,
@@ -396,7 +420,12 @@ export async function dbUpsertUser(u: StoredUser): Promise<void> {
       has_completed_placement = EXCLUDED.has_completed_placement,
       profile_completed = EXCLUDED.profile_completed,
       current_level = EXCLUDED.current_level,
-      last_active_at = EXCLUDED.last_active_at`,
+      last_active_at = EXCLUDED.last_active_at,
+      account_status = EXCLUDED.account_status,
+      is_logged_in = EXCLUDED.is_logged_in,
+      login_count = EXCLUDED.login_count,
+      last_login_at = EXCLUDED.last_login_at,
+      last_logout_at = EXCLUDED.last_logout_at`,
     [
       u.id,
       u.email,
@@ -416,6 +445,11 @@ export async function dbUpsertUser(u: StoredUser): Promise<void> {
       u.profileCompleted ?? (u.role === "ADMIN" || u.authProvider === "LOCAL"),
       u.currentLevel ?? null,
       u.lastActiveAt ?? null,
+      u.accountStatus ?? "ACTIVE",
+      Boolean(u.isLoggedIn),
+      Number(u.loginCount ?? 0),
+      u.lastLoginAt ?? null,
+      u.lastLogoutAt ?? null,
     ],
   );
 }
@@ -760,4 +794,106 @@ export async function dbUpsertLeadCrm(
     notes: String(r.notes || ""),
     updatedAt: new Date(r.updated_at as string | Date).toISOString(),
   };
+}
+
+export type DailyUsageField = "aiChatCount" | "aiExplainCount";
+
+export interface DailyUsageRow {
+  aiChatCount: number;
+  aiExplainCount: number;
+}
+
+const gDaily = globalThis as unknown as { __tpDailyUsage?: Map<string, DailyUsageRow> };
+const memDailyUsage = gDaily.__tpDailyUsage ?? (gDaily.__tpDailyUsage = new Map<string, DailyUsageRow>());
+
+export async function dbGetUserTierAndRole(
+  userId: number,
+): Promise<{ tier: string; role: string; accountStatus: string } | null> {
+  if (!isDatabaseConfigured()) return null;
+  await ensureDbSchema();
+  const res = await getDbPool().query(
+    `SELECT tier, role, account_status FROM tp_users WHERE id = $1 LIMIT 1`,
+    [userId],
+  );
+  if (!res.rowCount) return null;
+  const r = res.rows[0];
+  return {
+    tier: String(r.tier || "FREE"),
+    role: String(r.role || "USER"),
+    accountStatus: String(r.account_status || "ACTIVE"),
+  };
+}
+
+export async function dbGetDailyUsage(userId: number, usageDate: string): Promise<DailyUsageRow> {
+  if (!isDatabaseConfigured()) {
+    return memDailyUsage.get(`${userId}:${usageDate}`) ?? { aiChatCount: 0, aiExplainCount: 0 };
+  }
+  await ensureDbSchema();
+  const res = await getDbPool().query(
+    `SELECT ai_chat_count, ai_explain_count FROM tp_daily_usage WHERE user_id = $1 AND usage_date = $2`,
+    [userId, usageDate],
+  );
+  if (!res.rowCount) return { aiChatCount: 0, aiExplainCount: 0 };
+  return {
+    aiChatCount: Number(res.rows[0].ai_chat_count || 0),
+    aiExplainCount: Number(res.rows[0].ai_explain_count || 0),
+  };
+}
+
+export async function dbConsumeDailyUsage(
+  userId: number,
+  usageDate: string,
+  field: DailyUsageField,
+  limit: number | null,
+): Promise<{ allowed: boolean; used: number; limit: number | null }> {
+  const key = `${userId}:${usageDate}`;
+  if (!isDatabaseConfigured()) {
+    const cur = memDailyUsage.get(key) ?? { aiChatCount: 0, aiExplainCount: 0 };
+    const currentCount = cur[field];
+    if (limit !== null && currentCount >= limit) {
+      return { allowed: false, used: currentCount, limit };
+    }
+    const next = { ...cur, [field]: currentCount + 1 };
+    memDailyUsage.set(key, next);
+    return { allowed: true, used: next[field], limit };
+  }
+
+  await ensureDbSchema();
+  const pool = getDbPool();
+  const col = field === "aiChatCount" ? "ai_chat_count" : "ai_explain_count";
+
+  await pool.query(
+    `INSERT INTO tp_daily_usage (user_id, usage_date, ai_chat_count, ai_explain_count)
+     VALUES ($1, $2, 0, 0)
+     ON CONFLICT (user_id, usage_date) DO NOTHING`,
+    [userId, usageDate],
+  );
+
+  if (limit === null) {
+    const upd = await pool.query(
+      `UPDATE tp_daily_usage
+       SET ${col} = ${col} + 1, updated_at = NOW()
+       WHERE user_id = $1 AND usage_date = $2
+       RETURNING ${col} AS used`,
+      [userId, usageDate],
+    );
+    return { allowed: true, used: Number(upd.rows[0]?.used || 1), limit: null };
+  }
+
+  const upd = await pool.query(
+    `UPDATE tp_daily_usage
+     SET ${col} = ${col} + 1, updated_at = NOW()
+     WHERE user_id = $1 AND usage_date = $2 AND ${col} < $3
+     RETURNING ${col} AS used`,
+    [userId, usageDate, limit],
+  );
+  if (upd.rowCount && upd.rowCount > 0) {
+    return { allowed: true, used: Number(upd.rows[0].used), limit };
+  }
+
+  const cur = await pool.query(
+    `SELECT ${col} AS used FROM tp_daily_usage WHERE user_id = $1 AND usage_date = $2`,
+    [userId, usageDate],
+  );
+  return { allowed: false, used: Number(cur.rows[0]?.used ?? limit), limit };
 }

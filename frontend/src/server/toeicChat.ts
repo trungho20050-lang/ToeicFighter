@@ -1,11 +1,12 @@
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { findVocabByWord, getTopicById, searchVocab } from "@/data/toeic600";
+import { PRO_LIMITS, isUserPro } from "@/lib/proLimits";
 import { verifyAccessToken } from "./crypto";
 import { isDatabaseConfigured } from "./db/client";
-import { dbGetChatCache, dbSaveChatCache } from "./db/repo";
+import { dbConsumeDailyUsage, dbGetChatCache, dbGetUserTierAndRole, dbSaveChatCache } from "./db/repo";
 import { explainMistake, PART_LABELS_VI, TRAP_NAMES_VI } from "./domain";
-import { getStoreAsync, isAdminEmail } from "./store";
+import { getStoreAsync, getVietnamDateKey, isAdminEmail } from "./store";
 
 export interface ChatTurn {
   role: "user" | "assistant";
@@ -875,15 +876,12 @@ function validateAndCheckScope(params: {
   return { message, history, context, inScope: scope.inScope };
 }
 
-export async function processToeicChat(params: {
-  body: ChatRequestBody;
-  rateKey: string;
-  maxRateReq?: number;
-}): Promise<{ status: number; payload: ChatResultPayload | { error: string } }> {
-  const checked = validateAndCheckScope(params);
-  if ("errorStatus" in checked) {
-    return { status: checked.errorStatus, payload: { error: checked.errorMsg } };
-  }
+async function executeValidatedChat(checked: {
+  message: string;
+  history: ChatTurn[];
+  context: ChatContextPayload | null;
+  inScope: boolean;
+}): Promise<{ status: number; payload: ChatResultPayload }> {
   const { message, history, context, inScope } = checked;
 
   if (!inScope) {
@@ -956,6 +954,18 @@ export async function processToeicChat(params: {
   };
 }
 
+export async function processToeicChat(params: {
+  body: ChatRequestBody;
+  rateKey: string;
+  maxRateReq?: number;
+}): Promise<{ status: number; payload: ChatResultPayload | { error: string } }> {
+  const checked = validateAndCheckScope(params);
+  if ("errorStatus" in checked) {
+    return { status: checked.errorStatus, payload: { error: checked.errorMsg } };
+  }
+  return executeValidatedChat(checked);
+}
+
 function encodeSseEvent(event: string, data: unknown): Uint8Array {
   return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
@@ -1005,16 +1015,43 @@ export async function handleToeicChatRequest(req: Request): Promise<Response> {
       );
     }
 
+    const userId = Number(claims.sub);
+    let tier = "FREE";
+    let role: string = claims.role || "USER";
+    if (Number.isFinite(userId)) {
+      if (isDatabaseConfigured()) {
+        const liveUser = await dbGetUserTierAndRole(userId);
+        if (liveUser) {
+          if (liveUser.accountStatus === "LOCKED") {
+            return NextResponse.json(
+              { error: "Tài khoản của bạn đã bị khóa bởi quản trị viên." },
+              { status: 403 },
+            );
+          }
+          tier = liveUser.tier;
+          role = liveUser.role;
+        }
+      } else {
+        const store = await getStoreAsync();
+        const liveUser = store.users.find((u) => u.id === userId);
+        if (liveUser) {
+          if (liveUser.accountStatus === "LOCKED") {
+            return NextResponse.json(
+              { error: "Tài khoản của bạn đã bị khóa bởi quản trị viên." },
+              { status: 403 },
+            );
+          }
+          tier = liveUser.tier;
+          role = liveUser.role;
+        }
+      }
+    }
+
     const rateKey = `user:${claims.sub}`;
-    const maxRateReq = claims.role === "ADMIN" || isAdminEmail(claims.email) ? 60 : RATE_MAX_REQ;
+    const maxRateReq = role === "ADMIN" || isAdminEmail(claims.email) ? 60 : RATE_MAX_REQ;
     const body = (await req.json().catch(() => ({}))) as ChatRequestBody;
     const wantsStream =
       body.stream === true || (req.headers.get("accept") || "").includes("text/event-stream");
-
-    if (!wantsStream) {
-      const res = await processToeicChat({ body, rateKey, maxRateReq });
-      return NextResponse.json(res.payload, { status: res.status });
-    }
 
     const checked = validateAndCheckScope({ body, rateKey, maxRateReq });
     if ("errorStatus" in checked) {
@@ -1023,12 +1060,48 @@ export async function handleToeicChatRequest(req: Request): Promise<Response> {
     const { message, history, context, inScope } = checked;
 
     if (!inScope) {
+      if (!wantsStream) {
+        return NextResponse.json({
+          inScope: false,
+          provider: "gentle-scope-guard",
+          reply: GENTLE_OUT_OF_SCOPE_REPLY,
+          cached: false,
+        });
+      }
       return buildImmediateSseResponse({
         inScope: false,
         provider: "gentle-scope-guard",
         reply: GENTLE_OUT_OF_SCOPE_REPLY,
         cached: false,
       });
+    }
+
+    const pro = isUserPro({ tier, role }) || isAdminEmail(claims.email);
+    if (!pro && Number.isFinite(userId)) {
+      const quota = await dbConsumeDailyUsage(
+        userId,
+        getVietnamDateKey(),
+        "aiChatCount",
+        PRO_LIMITS.FREE_AI_CHAT_PER_DAY,
+      );
+      if (!quota.allowed) {
+        return NextResponse.json(
+          {
+            error: `Bạn đã dùng hết ${PRO_LIMITS.FREE_AI_CHAT_PER_DAY} lượt hỏi AI miễn phí hôm nay. Nâng cấp PRO để hỏi không giới hạn!`,
+            code: "PRO_REQUIRED",
+            feature: "AI_CHAT",
+            used: quota.used,
+            limit: quota.limit,
+            upgradeUrl: "/pricing",
+          },
+          { status: 403 },
+        );
+      }
+    }
+
+    if (!wantsStream) {
+      const res = await executeValidatedChat(checked);
+      return NextResponse.json(res.payload, { status: res.status });
     }
 
     const instant = tryInstantLocalReply(message, history, context);

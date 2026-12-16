@@ -16,6 +16,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { AuthMascotAnimation } from "@/components/AuthMascotAnimation";
 import { ErrorBox } from "@/components/ui";
 import { API_BASE, loginWith } from "@/lib/api";
+import { useAuthStore } from "@/stores/authStore";
 import { cn, errMsg } from "@/lib/utils";
 
 function GoogleIcon() {
@@ -31,6 +32,8 @@ function GoogleIcon() {
 
 export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register" }) {
   const router = useRouter();
+  const rememberedUser = useAuthStore((s) => s.rememberedUser);
+  const clearRememberedUser = useAuthStore((s) => s.clearRememberedUser);
   const [tab, setTab] = useState<"login" | "register">(initialTab);
 
   // Login state
@@ -54,16 +57,38 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
   }, [initialTab]);
 
   useEffect(() => {
+    if (rememberedUser?.authProvider === "LOCAL" && !loginEmail) {
+      setLoginEmail(rememberedUser.email);
+    }
+  }, [rememberedUser, loginEmail]);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const oauthErr = params.get("oauthError");
     if (oauthErr === "google_not_configured") {
       setErr("Đăng nhập Google OAuth chưa được cấu hình trên máy chủ.");
     } else if (oauthErr === "email_not_configured") {
       setErr("Cổng gửi email mã xác nhận 5 chữ số chưa được cấu hình trên máy chủ.");
+    } else if (oauthErr === "account_locked") {
+      setErr("Tài khoản của bạn đang bị quản trị viên tạm khóa. Vui lòng liên hệ hỗ trợ.");
     } else if (oauthErr === "google_oauth_failed") {
       setErr("Xác thực tài khoản Google không thành công. Vui lòng thử lại.");
     }
   }, []);
+
+  const forgetThisDevice = async () => {
+    clearRememberedUser();
+    setLoginEmail("");
+    try {
+      await fetch(`${API_BASE}/api/auth/logout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ forgetDevice: true }),
+      });
+    } catch {
+      /* ignore network errors when clearing trusted cookie */
+    }
+  };
 
   const switchTab = (next: "login" | "register") => {
     setTab(next);
@@ -212,6 +237,44 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                 </p>
               </div>
 
+              {rememberedUser && (
+                <div className="mb-5 rounded-2xl border border-brand-200 bg-brand-50/70 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white">
+                        {rememberedUser.fullName.slice(0, 2).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-sm font-bold text-slate-900">
+                            {rememberedUser.fullName}
+                          </span>
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-brand-700 shadow-sm">
+                            {rememberedUser.authProvider === "GOOGLE" ? "Google đã ghi nhớ" : "Đã ghi nhớ"}
+                          </span>
+                        </div>
+                        <div className="truncate text-xs text-slate-600">{rememberedUser.email}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void forgetThisDevice()}
+                      className="shrink-0 cursor-pointer text-xs font-semibold text-slate-500 hover:text-rose-600 hover:underline"
+                    >
+                      Quên thiết bị này
+                    </button>
+                  </div>
+                  {rememberedUser.authProvider === "GOOGLE" && (
+                    <a
+                      href={`${API_BASE}/api/auth/google/start?next=/dashboard&login_hint=${encodeURIComponent(rememberedUser.email)}`}
+                      className="btn-primary mt-3 w-full justify-center py-2.5 text-sm"
+                    >
+                      <GoogleIcon /> Tiếp tục nhanh với Google (không cần OTP lại)
+                    </a>
+                  )}
+                </div>
+              )}
+
               <form className="space-y-4" onSubmit={handleLogin}>
                 <div>
                   <label htmlFor="login-email" className="label">Email</label>
@@ -266,13 +329,16 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
               </div>
 
               <a
-                href={`${API_BASE}/api/auth/google/start?next=/dashboard`}
+                href={`${API_BASE}/api/auth/google/start?next=/dashboard${rememberedUser?.authProvider === "GOOGLE" ? "&switch=1" : ""}`}
                 className="btn-secondary w-full py-2.5"
               >
-                <GoogleIcon /> Tiếp tục với Google
+                <GoogleIcon />{" "}
+                {rememberedUser?.authProvider === "GOOGLE"
+                  ? "Dùng tài khoản Google khác"
+                  : "Tiếp tục với Google"}
               </a>
               <p className="mt-2.5 text-center text-[11px] text-slate-500">
-                Nếu đăng nhập Google lần đầu, bạn sẽ nhập thêm họ tên và số điện thoại.
+                Thiết bị đã xác thực được ghi nhớ 30 ngày để đăng nhập lại nhanh chóng.
               </p>
             </>
           ) : (

@@ -1,8 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Sparkles, Loader2, Lightbulb, Search, Database, ShieldAlert } from "lucide-react";
-import { api } from "@/lib/api";
+import { Sparkles, Loader2, Lightbulb, Search, Database, ShieldAlert, Crown } from "lucide-react";
+import { ApiError, api } from "@/lib/api";
 import type { AiExplanation, ExplainResult, Id } from "@/types/toeic";
 import { ErrorBox } from "@/components/ui";
 
@@ -25,7 +26,25 @@ export function AiTrapExplanationCard({ questionId, chosenOption, initial, autoL
           {m.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
           AI giải thích bẫy
         </button>
-        {m.isError && <div className="mt-2"><ErrorBox error={m.error} /></div>}
+        {m.isError && (
+          m.error instanceof ApiError &&
+          m.error.status === 403 &&
+          typeof m.error.data === "object" &&
+          m.error.data !== null &&
+          (m.error.data as { code?: string }).code === "PRO_REQUIRED" ? (
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+              <span className="font-semibold">{m.error.message}</span>
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-1 rounded-lg bg-accent-500 px-2.5 py-1 font-bold text-white transition hover:bg-accent-600"
+              >
+                <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Nâng cấp PRO
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-2"><ErrorBox error={m.error} /></div>
+          )
+        )}
       </div>
     );
   }
