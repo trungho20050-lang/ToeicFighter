@@ -132,7 +132,6 @@ function CompleteProfileInner() {
                 minLength={2}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Ví dụ: Hồ Trung…"
                 className="input"
               />
             </div>
@@ -148,7 +147,6 @@ function CompleteProfileInner() {
                 required
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="Ví dụ: 0912345678…"
                 className="input font-mono"
               />
             </div>

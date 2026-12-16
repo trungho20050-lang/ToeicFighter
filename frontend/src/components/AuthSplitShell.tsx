@@ -238,7 +238,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                     required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="ban@example.com…"
                     className="input"
                   />
                 </div>
@@ -253,7 +252,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                       required
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="••••••••"
                       className="input pr-10"
                     />
                     <button
@@ -313,7 +311,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Nguyễn Văn An…"
                       className="input"
                     />
                   </div>
@@ -327,7 +324,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                       autoComplete="tel"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="0912345678…"
                       className="input font-mono"
                     />
                   </div>
@@ -344,7 +340,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                     required
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
-                    placeholder="ban@example.com…"
                     className="input"
                   />
                 </div>
@@ -362,7 +357,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                         minLength={8}
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
-                        placeholder="••••••••"
                         className="input pr-10"
                       />
                       <button
@@ -386,7 +380,6 @@ export function AuthSplitShell({ initialTab }: { initialTab: "login" | "register
                       minLength={8}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="••••••••"
                       className="input"
                     />
                   </div>

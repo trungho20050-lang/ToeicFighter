@@ -273,7 +273,6 @@ export default function QuickTestPage() {
                 required
                 disabled={!!otpSent}
                 className="input font-mono disabled:bg-slate-50 disabled:text-slate-500"
-                placeholder="0912 345 678 hoặc +84912345678"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />

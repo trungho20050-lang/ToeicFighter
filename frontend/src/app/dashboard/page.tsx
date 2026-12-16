@@ -457,7 +457,6 @@ export default function DashboardPage() {
               value={targetInput}
               onChange={(e) => setTargetInput(e.target.value)}
               className="input font-mono font-bold tabular-nums"
-              placeholder="Ví dụ: 650…"
             />
           </div>
 
