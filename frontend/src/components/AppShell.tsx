@@ -239,7 +239,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {user && (
         <div
           className={cn(
-            "mt-2.5 flex items-center justify-between border-t pt-2 text-xs font-semibold",
+            "mt-2.5 flex items-center justify-between gap-2 whitespace-nowrap border-t pt-2 text-xs font-semibold",
             user.studiedToday
               ? "border-brand-100 text-brand-800"
               : user.streakAtRisk
@@ -247,15 +247,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 : "border-brand-100 text-slate-600",
           )}
         >
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <Flame
-              className={cn("h-3.5 w-3.5", user.studiedToday ? "text-accent-600" : user.streakAtRisk ? "text-amber-600" : "text-slate-400")}
+              className={cn("h-3.5 w-3.5 shrink-0", user.studiedToday ? "text-accent-600" : user.streakAtRisk ? "text-amber-600" : "text-slate-400")}
               aria-hidden="true"
             />
-            <span className="font-mono tabular-nums">{user.streakDays}</span> ngày{user.studiedToday ? " · Đã giữ hôm nay" : user.streakAtRisk ? " · Cần học hôm nay" : ""}
+            <span className="font-mono tabular-nums">{user.streakDays}</span> ngày
+            {user.studiedToday ? (
+              <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                Đã giữ
+              </span>
+            ) : user.streakAtRisk ? (
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                Cần học
+              </span>
+            ) : null}
           </span>
           {user.targetScore && (
-            <span className="font-mono text-[11px] text-slate-500">Mục tiêu {user.targetScore}</span>
+            <span
+              title={`Mục tiêu ${user.targetScore} điểm`}
+              className="shrink-0 whitespace-nowrap font-mono text-[11px] text-slate-500"
+            >
+              MT {user.targetScore}
+            </span>
           )}
         </div>
       )}

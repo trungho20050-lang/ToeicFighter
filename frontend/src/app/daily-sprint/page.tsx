@@ -2,8 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Zap, CheckCircle2, Flame, ArrowRight, RotateCw, Volume2, BookOpen } from "lucide-react";
+import { Zap, CheckCircle2, Flame, ArrowRight, RotateCw, BookOpen } from "lucide-react";
 import { api } from "@/lib/api";
+import { FlipFlashcard } from "@/components/FlipFlashcard";
 import { QuickQuestion } from "@/components/QuickQuestion";
 import { ErrorBox, PageHeader, Spinner } from "@/components/ui";
 import { useAuthStore } from "@/stores/authStore";
@@ -217,52 +218,41 @@ export default function DailySprintPage() {
       )}
 
       {effectiveStage === "cards" && sp.flashcards[idx] && (
-        <div className="card mx-auto max-w-2xl space-y-5 text-center">
-          <div className="text-xs font-semibold text-slate-400">Thẻ {idx + 1} / {sp.flashcards.length}</div>
-          <div className="flex items-center justify-center gap-2.5">
-            <h2 className="font-display text-3xl font-extrabold text-slate-900">{sp.flashcards[idx].word}</h2>
-            <button
-              type="button"
-              onClick={() => speakWord(sp.flashcards[idx].word)}
-              className="cursor-pointer rounded-full bg-brand-50 p-2 text-brand-700 hover:bg-brand-100"
-              aria-label="Nghe phát âm"
-            >
-              <Volume2 className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-          {sp.flashcards[idx].phonetic && <div className="font-mono text-sm text-slate-500">{sp.flashcards[idx].phonetic}</div>}
-          {!flipped ? (
-            <button onClick={() => setFlipped(true)} className="btn-secondary mx-auto">
-              <RotateCw className="h-4 w-4" aria-hidden="true" /> Lật xem nghĩa
-            </button>
-          ) : (
-            <div className="space-y-4 border-t border-slate-100 pt-4">
-              <div className="text-xl font-bold text-brand-700">{sp.flashcards[idx].meaning}</div>
-              {sp.flashcards[idx].contextSentence && (
-                <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{sp.flashcards[idx].contextSentence}</p>
-              )}
-              <div className="flex flex-wrap justify-center gap-2">
-                {[
-                  { q: 1, lbl: "Quên (10p)", cls: "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100" },
-                  { q: 3, lbl: "Khó", cls: "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100" },
-                  { q: 4, lbl: "Nhớ", cls: "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" },
-                  { q: 5, lbl: "Rất dễ", cls: "border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100" },
-                ].map((r) => (
-                  <button
-                    key={r.q}
-                    disabled={reviewCard.isPending || completeMut.isPending}
-                    onClick={() => {
-                      reviewCard.mutate({ id: sp.flashcards[idx].id, quality: r.q });
-                      const ns = { ...stats, cards: stats.cards + 1 };
-                      setStats(ns);
-                      advance(ns);
-                    }}
-                    className={cn("btn border px-3.5 py-2 text-xs font-bold", r.cls)}
-                  >
-                    {r.lbl}
-                  </button>
-                ))}
-              </div>
+        <div className="mx-auto max-w-2xl space-y-4">
+          <FlipFlashcard
+            cardKey={sp.flashcards[idx].id}
+            flipped={flipped}
+            onToggleFlip={() => setFlipped((f) => !f)}
+            headerMeta={<span>Thẻ {idx + 1} / {sp.flashcards.length}</span>}
+            word={sp.flashcards[idx].word}
+            phonetic={sp.flashcards[idx].phonetic}
+            meaning={sp.flashcards[idx].meaning}
+            contextSentence={sp.flashcards[idx].contextSentence}
+            audioClipUrl={sp.flashcards[idx].audioClipUrl}
+            onSpeak={speakWord}
+          />
+          {flipped && (
+            <div className="animate-fade-up grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {[
+                { q: 1, lbl: "Quên (10p)", cls: "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100" },
+                { q: 3, lbl: "Khó", cls: "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100" },
+                { q: 4, lbl: "Nhớ", cls: "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" },
+                { q: 5, lbl: "Rất dễ", cls: "border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100" },
+              ].map((r) => (
+                <button
+                  key={r.q}
+                  disabled={reviewCard.isPending || completeMut.isPending}
+                  onClick={() => {
+                    reviewCard.mutate({ id: sp.flashcards[idx].id, quality: r.q });
+                    const ns = { ...stats, cards: stats.cards + 1 };
+                    setStats(ns);
+                    advance(ns);
+                  }}
+                  className={cn("btn border px-3.5 py-2.5 text-xs font-bold active:scale-[0.98]", r.cls)}
+                >
+                  {r.lbl}
+                </button>
+              ))}
             </div>
           )}
         </div>

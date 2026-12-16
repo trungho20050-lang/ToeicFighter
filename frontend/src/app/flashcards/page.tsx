@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Layers, Plus, Sparkles, Trash2, Volume2, RotateCw, Check, BookOpen, Flame } from "lucide-react";
+import { Layers, Plus, Sparkles, Trash2, Check, BookOpen, Flame } from "lucide-react";
 import { api } from "@/lib/api";
-import { AudioPlayer } from "@/components/AudioPlayer";
+import { FlipFlashcard } from "@/components/FlipFlashcard";
 import { Empty, ErrorBox, Modal, PageHeader, Spinner } from "@/components/ui";
 import { useAuthStore } from "@/stores/authStore";
 import type { Flashcard, FlashStats, Lookup } from "@/types/toeic";
@@ -241,56 +241,36 @@ export default function FlashcardsPage() {
           )
         ) : (
           <div className="mx-auto max-w-2xl space-y-4">
-            <div
-              onClick={() => setFlipped(!flipped)}
-              className="card cursor-pointer border-2 border-brand-100 p-8 text-center transition hover:border-brand-300"
-            >
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Còn {dueCards.length} thẻ đến hạn · Nhấn hoặc bấm <kbd className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px]">Space</kbd> để {flipped ? "ẩn" : "lật"}
-              </div>
-              <div className="flex items-center justify-center gap-3">
-                <h2 className="font-display text-3xl font-extrabold text-slate-900">{current.word}</h2>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); speakWord(current.word); }}
-                  className="cursor-pointer rounded-full bg-brand-50 p-2 text-brand-700 hover:bg-brand-100"
-                  aria-label="Phát âm"
-                >
-                  <Volume2 className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
-              {current.phonetic && <div className="mt-1 font-mono text-sm text-slate-500">{current.phonetic}</div>}
-
-              {flipped ? (
-                <div className="mt-6 space-y-3 border-t border-slate-100 pt-5 text-left">
-                  <div className="text-center text-xl font-bold text-brand-700">{current.meaning}</div>
-                  {current.contextSentence && (
-                    <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-                      <b>Ngữ cảnh:</b> {current.contextSentence}
-                    </div>
-                  )}
-                  {current.audioClipUrl && (
-                    <div onClick={(e) => e.stopPropagation()}>
-                      <AudioPlayer src={current.audioClipUrl} />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-brand-600">
-                  <RotateCw className="h-4 w-4" aria-hidden="true" /> Lật thẻ xem nghĩa
-                </div>
-              )}
-            </div>
+            <FlipFlashcard
+              cardKey={current.id}
+              flipped={flipped}
+              onToggleFlip={() => setFlipped((f) => !f)}
+              headerMeta={
+                <span>
+                  Còn {dueCards.length} thẻ đến hạn · Nhấn hoặc bấm{" "}
+                  <kbd className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px]">
+                    Space
+                  </kbd>{" "}
+                  để {flipped ? "ẩn" : "lật"}
+                </span>
+              }
+              word={current.word}
+              phonetic={current.phonetic}
+              meaning={current.meaning}
+              contextSentence={current.contextSentence}
+              audioClipUrl={current.audioClipUrl}
+              onSpeak={speakWord}
+            />
 
             {flipped && (
-              <div className="space-y-2">
+              <div className="animate-fade-up space-y-2">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {RATING_DEFS.map((r) => (
                     <button
                       key={r.q}
                       disabled={reviewMut.isPending}
                       onClick={() => reviewMut.mutate({ id: current.id, quality: r.q })}
-                      className={cn("cursor-pointer rounded-xl border p-3 text-center transition", r.cls)}
+                      className={cn("cursor-pointer rounded-xl border p-3 text-center transition active:scale-[0.98]", r.cls)}
                     >
                       <div className="text-sm font-bold">{r.label}</div>
                       <div className="mt-0.5 font-mono text-xs opacity-80">Hẹn: {previewSm2Interval(r.q, current)}</div>

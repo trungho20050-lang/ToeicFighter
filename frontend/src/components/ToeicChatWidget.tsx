@@ -2,7 +2,18 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  MessageSquareText, Send, X, RotateCcw, Loader2, Sparkles, Lock, LogIn,
+  MessageSquareText,
+  Send,
+  X,
+  RotateCcw,
+  Loader2,
+  Sparkles,
+  Lock,
+  LogIn,
+  Minus,
+  Maximize2,
+  ChevronRight,
+  ChevronLeft,
 } from "lucide-react";
 import { useChatStore } from "@/stores/chatStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -60,12 +71,14 @@ function renderFormattedText(text: string) {
 }
 
 export function ToeicChatWidget() {
-  const { open, draft, context, pendingAutoSend, setOpen, setDraft, clearContext, consumePendingSend } = useChatStore();
+  const { open, minimized, draft, context, pendingAutoSend, setOpen, setMinimized, setDraft, clearContext, consumePendingSend } =
+    useChatStore();
   const token = useAuthStore((s) => s.accessToken);
   const user = useAuthStore((s) => s.user);
   const hydrated = useAuthStore((s) => s.hydrated);
   const isLoggedIn = Boolean(token && user);
   const [authRequired, setAuthRequired] = useState(false);
+  const [compactFab, setCompactFab] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -73,27 +86,47 @@ export function ToeicChatWidget() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
+    try {
+      if (window.localStorage.getItem("toeicpulse-chat-fab-compact") === "1") {
+        setCompactFab(true);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const toggleCompactFab = (next: boolean) => {
+    setCompactFab(next);
+    try {
+      window.localStorage.setItem("toeicpulse-chat-fab-compact", next ? "1" : "0");
+    } catch {
+      // Ignore storage access errors
+    }
+  };
+
+  useEffect(() => {
     if (isLoggedIn) setAuthRequired(false);
   }, [isLoggedIn]);
 
   useEffect(() => {
-    if (open) {
+    if (open && !minimized) {
       setTimeout(() => inputRef.current?.focus(), 60);
     }
-  }, [open]);
+  }, [open, minimized]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) setOpen(false);
+      if (e.key === "Escape" && open && !minimized) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, setOpen]);
+  }, [open, minimized, setOpen]);
 
   useEffect(() => {
+    if (!open || minimized) return;
     const isStreaming = messages.some((m) => m.streaming);
     endRef.current?.scrollIntoView({ behavior: isStreaming ? "auto" : "smooth" });
-  }, [messages, loading, open]);
+  }, [messages, loading, open, minimized]);
 
   const sendMessage = async (overrideText?: string) => {
     const text = (overrideText ?? draft).trim();
@@ -246,23 +279,113 @@ export function ToeicChatWidget() {
     setError("");
   };
 
+  const userTurnsCount = messages.filter((m) => m.id !== "welcome").length;
+
   return (
     <div className="fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6">
       {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Mở Trợ lý AI TOEIC"
-          className="group flex cursor-pointer items-center gap-2.5 rounded-full bg-brand-600 px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+        compactFab ? (
+          <div className="group flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => toggleCompactFab(false)}
+              title="Mở rộng nhãn nút"
+              aria-label="Hiện đầy đủ nút Hỏi AI TOEIC"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-500 opacity-85 shadow-sm transition hover:border-brand-300 hover:text-brand-700 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              title="Mở Trợ lý AI TOEIC"
+              aria-label="Mở Trợ lý AI TOEIC"
+              className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-2 ring-white/90 transition-all duration-200 hover:scale-105 hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+            >
+              <MessageSquareText className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <div className="inline-flex items-center rounded-full bg-brand-600 text-white shadow-lg ring-1 ring-brand-700/20 transition-all duration-200 hover:shadow-xl">
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label="Mở Trợ lý AI TOEIC"
+              className="flex cursor-pointer items-center gap-2 rounded-l-full py-3 pl-4 pr-3 text-sm font-bold transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+            >
+              <MessageSquareText className="h-5 w-5" aria-hidden="true" />
+              <span>Hỏi AI TOEIC</span>
+            </button>
+            <span className="h-5 w-px bg-white/25" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => toggleCompactFab(true)}
+              title="Thu gọn nút"
+              aria-label="Thu gọn nút Trợ lý AI"
+              className="flex cursor-pointer items-center justify-center rounded-r-full py-3 pl-2 pr-2.5 text-brand-100 transition hover:bg-brand-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )
+      ) : minimized ? (
+        <div
+          role="region"
+          aria-label="Thanh thu gọn Trợ lý AI TOEIC"
+          className="animate-chat-pop flex w-[min(304px,calc(100vw-2rem))] items-center justify-between gap-2 rounded-2xl border border-brand-600/30 bg-brand-700 px-3.5 py-2.5 text-white shadow-xl"
         >
-          <MessageSquareText className="h-5 w-5" aria-hidden="true" />
-          <span>Hỏi AI TOEIC</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setMinimized(false)}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <BrandMark theme="dark" size="sm" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs font-extrabold">Trợ lý AI TOEIC</div>
+              <div className="flex items-center gap-1.5 truncate text-[11px] text-brand-100">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "inline-block h-2 w-2 shrink-0 rounded-full",
+                    loading ? "animate-pulse bg-amber-300" : "bg-emerald-300",
+                  )}
+                />
+                <span className="truncate">
+                  {loading
+                    ? "Đang trả lời…"
+                    : userTurnsCount > 0
+                      ? `${userTurnsCount} tin nhắn · Bấm để mở`
+                      : "Đang thu gọn · Bấm để mở"}
+                </span>
+              </div>
+            </div>
+          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setMinimized(false)}
+              title="Mở rộng"
+              aria-label="Mở rộng Trợ lý AI TOEIC"
+              className="cursor-pointer rounded-lg p-1.5 text-brand-100 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              title="Đóng"
+              aria-label="Đóng Trợ lý AI TOEIC"
+              className="cursor-pointer rounded-lg p-1.5 text-brand-100 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       ) : (
         <section
           role="dialog"
           aria-label="Trợ lý AI TOEIC ToeicPulse"
-          className="flex h-[min(560px,calc(100vh-2rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          className="animate-chat-pop flex h-[min(560px,calc(100vh-2rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 bg-brand-700 px-4 py-3 text-white">
@@ -294,8 +417,18 @@ export function ToeicChatWidget() {
               )}
               <button
                 type="button"
+                onClick={() => setMinimized(true)}
+                aria-label="Thu gọn Trợ lý AI TOEIC"
+                title="Thu gọn"
+                className="cursor-pointer rounded-lg p-1.5 text-brand-100 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <Minus className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Đóng Trợ lý AI TOEIC"
+                title="Đóng"
                 className="cursor-pointer rounded-lg p-1.5 text-brand-100 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />

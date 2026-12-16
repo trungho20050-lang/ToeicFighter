@@ -14,10 +14,12 @@ export interface ChatQuestionContext {
 
 interface ChatStoreState {
   open: boolean;
+  minimized: boolean;
   draft: string;
   context: ChatQuestionContext | null;
   pendingAutoSend: boolean;
   setOpen: (open: boolean) => void;
+  setMinimized: (minimized: boolean) => void;
   setDraft: (draft: string) => void;
   openWithPrompt: (prompt: string, context?: ChatQuestionContext, autoSend?: boolean) => void;
   clearContext: () => void;
@@ -26,14 +28,17 @@ interface ChatStoreState {
 
 export const useChatStore = create<ChatStoreState>((set) => ({
   open: false,
+  minimized: false,
   draft: "",
   context: null,
   pendingAutoSend: false,
-  setOpen: (open) => set({ open }),
+  setOpen: (open) => set({ open, minimized: false }),
+  setMinimized: (minimized) => set({ minimized }),
   setDraft: (draft) => set({ draft }),
   openWithPrompt: (prompt, context, autoSend = true) =>
     set({
       open: true,
+      minimized: false,
       draft: prompt,
       context: context ?? null,
       pendingAutoSend: autoSend,
