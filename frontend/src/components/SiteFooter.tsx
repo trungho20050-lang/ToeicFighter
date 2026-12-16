@@ -84,7 +84,7 @@ export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" 
 
           {/* Exam Column */}
           <div className="space-y-3 lg:col-span-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-900">
               Luyện thi TOEIC
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -103,7 +103,7 @@ export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" 
 
           {/* Study Column */}
           <div className="space-y-3 lg:col-span-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-900">
               Từ vựng &amp; Củng cố
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -122,7 +122,7 @@ export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" 
 
           {/* Account & Support Column */}
           <div className="space-y-3 lg:col-span-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-900">
               Tài khoản &amp; Hỗ trợ
             </h3>
             <ul className="space-y-2.5 text-sm">

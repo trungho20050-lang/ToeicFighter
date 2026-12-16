@@ -27,7 +27,12 @@ a, button, [role="button"] {
 body {
   background-color: var(--color-canvas);
   color: var(--color-ink);
-  @apply antialiased selection:bg-brand-100 selection:text-brand-900;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  @apply font-sans antialiased selection:bg-brand-100 selection:text-brand-900;
+}
+
+h1, h2, h3, h4 {
+  @apply font-display;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -44,43 +49,46 @@ body {
     @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-brand-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white;
   }
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card transition-shadow duration-200;
+    @apply rounded-2xl border border-slate-200/85 bg-white p-5 shadow-card transition-[box-shadow,border-color,transform] duration-200 sm:p-6;
   }
   .card-interactive {
-    @apply card cursor-pointer hover:border-brand-300/80 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2;
+    @apply card cursor-pointer hover:-translate-y-0.5 hover:border-brand-300/90 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2;
   }
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold tracking-[0.005em] transition-[background-color,border-color,color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow;
+    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow-md;
   }
   .btn-accent {
-    @apply btn bg-accent-600 text-white shadow-sm hover:bg-accent-700 hover:shadow focus-visible:ring-accent-500;
+    @apply btn bg-accent-600 text-white shadow-sm hover:bg-accent-700 hover:shadow-md focus-visible:ring-accent-500;
   }
   .btn-secondary {
-    @apply btn border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50;
+    @apply btn border border-slate-200/90 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
+  }
+  .btn-outline {
+    @apply btn border border-brand-200 bg-white text-brand-700 shadow-sm hover:border-brand-300 hover:bg-brand-50;
   }
   .btn-teal {
-    @apply btn bg-brand-700 text-white shadow-sm hover:bg-brand-800;
+    @apply btn bg-brand-700 text-white shadow-sm hover:bg-brand-800 hover:shadow-md;
   }
   .btn-danger {
     @apply btn bg-rose-600 text-white shadow-sm hover:bg-rose-700 focus-visible:ring-rose-500;
   }
   .btn-ghost {
-    @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+    @apply btn text-slate-600 hover:bg-slate-100/90 hover:text-slate-900;
   }
   .input {
-    @apply w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-[border-color,box-shadow] focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
   }
   .label {
     @apply mb-1.5 block text-sm font-semibold text-slate-700;
   }
   .badge {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold;
   }
   .h1 {
-    @apply text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl;
+    @apply font-display text-2xl font-bold leading-[1.25] tracking-tight text-slate-900 sm:text-3xl;
   }
 }
 
@@ -89,8 +97,8 @@ body {
 }
 
 .passage {
-  line-height: 1.78;
-  font-size: 0.95rem;
+  line-height: 1.82;
+  font-size: 0.96rem;
   color: #1e293b;
 }
 .passage p { margin-bottom: 0.85rem; }

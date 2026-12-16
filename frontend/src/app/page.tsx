@@ -45,34 +45,35 @@ export default function Landing() {
 
       <main id="main-content" className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-brand-100/80 bg-gradient-to-b from-brand-50/90 via-white to-[var(--color-canvas)]">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
+        <section className="relative overflow-hidden border-b border-brand-100/80 bg-[radial-gradient(ellipse_at_top_right,_rgba(20,184,166,0.10),_transparent_55%),radial-gradient(ellipse_at_top_left,_rgba(234,88,12,0.06),_transparent_50%)] bg-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
             <div className="space-y-6 lg:col-span-7">
-              <span className="badge border border-brand-200 bg-white text-brand-700 shadow-xs">
+              <span className="badge border border-brand-200/80 bg-brand-50/70 px-3 py-1 text-brand-800 shadow-sm">
                 <Sparkles className="h-3.5 w-3.5 text-accent-600" aria-hidden="true" />
                 Triết lý Weakness-First · Chuẩn thi máy 990
               </span>
 
-              <h1 className="text-4xl font-extrabold leading-[1.12] tracking-tight text-slate-900 sm:text-5xl lg:text-[3.35rem]">
-                Xóa đúng <span className="text-brand-600">điểm mù</span> —<br />
-                tăng điểm TOEIC nhanh trong{" "}
+              <h1 className="font-display text-3xl font-extrabold leading-[1.24] tracking-[-0.02em] text-slate-900 sm:text-4xl lg:text-[2.95rem]">
+                Xóa đúng{" "}
+                <span className="text-brand-600">điểm mù</span> —
+                <br className="hidden sm:inline" /> tăng điểm TOEIC nhanh trong{" "}
                 <span className="text-accent-600">15 phút</span> mỗi ngày
               </h1>
 
-              <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+              <p className="max-w-xl text-base leading-[1.7] text-slate-600 sm:text-[17px]">
                 Đánh giá năng lực 7 Part trong 15 phút, luyện phòng thi chia đôi màn hình Split-Screen, học trọn bộ 600 từ vựng TOEIC thiết yếu và dùng AI phân tích chính xác từng dạng bẫy sai.
               </p>
 
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link href="/quick-test" className="btn-accent px-6 py-3.5 text-base">
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
+                <Link href="/quick-test" className="btn-accent px-6 py-3.5 text-[15px]">
                   Làm Test nhanh trình độ <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 </Link>
-                <Link href="/vocabulary" className="btn-secondary px-6 py-3.5 text-base">
+                <Link href="/vocabulary" className="btn-secondary px-6 py-3.5 text-[15px]">
                   Học 600 Từ vựng TOEIC
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-semibold text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-2 text-xs font-medium text-slate-500">
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-600" aria-hidden="true" /> Chấm điểm chuẩn thang 990</span>
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-600" aria-hidden="true" /> 600 từ vựng chia 15 chủ đề</span>
                 <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-600" aria-hidden="true" /> Autosave chống rớt mạng</span>
@@ -81,38 +82,38 @@ export default function Landing() {
 
             {/* Product Preview Bento Card */}
             <div className="lg:col-span-5">
-              <div className="card space-y-4 border-brand-200/80 bg-white/95 p-6 shadow-card-hover">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="card space-y-4 rounded-3xl border-brand-200/70 bg-white p-6 shadow-card-hover ring-1 ring-brand-100/60">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">Hệ thống chẩn đoán</div>
-                    <div className="text-base font-bold text-slate-900">Bản đồ năng lực 7 Part</div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Hệ thống chẩn đoán</div>
+                    <div className="mt-0.5 font-display text-base font-bold text-slate-900">Bản đồ năng lực 7 Part</div>
                   </div>
-                  <span className="badge bg-brand-50 font-mono text-brand-700">Thang 990</span>
+                  <span className="badge border border-brand-200 bg-brand-50 font-mono text-brand-700">Thang 990</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-brand-50/70 p-3.5">
+                  <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
                     <div className="text-xs font-semibold text-brand-800">Test nhanh 7 Part</div>
-                    <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-brand-700">14 câu</div>
+                    <div className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-brand-700">14 câu</div>
                     <div className="mt-0.5 text-xs text-slate-600">Ước lượng band điểm</div>
                   </div>
-                  <div className="rounded-xl bg-accent-50/80 p-3.5">
+                  <div className="rounded-2xl border border-accent-100 bg-accent-50/70 p-4">
                     <div className="text-xs font-semibold text-accent-700">Kho từ trọng tâm</div>
-                    <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-accent-600">600 từ</div>
+                    <div className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-accent-600">600 từ</div>
                     <div className="mt-0.5 text-xs text-slate-600">Ngữ pháp &amp; Bài nghe</div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-rose-200/80 bg-rose-50/60 p-3.5 text-xs">
-                  <div className="mb-1 flex items-center gap-1.5 font-bold text-rose-700">
+                <div className="rounded-2xl border border-rose-200/70 bg-rose-50/60 p-4 text-xs">
+                  <div className="mb-1.5 flex items-center gap-1.5 font-display font-bold text-rose-700">
                     <Brain className="h-4 w-4" aria-hidden="true" /> Ví dụ phân tích bẫy Part 5
                   </div>
                   <p className="leading-relaxed text-slate-700">
-                    <b>Bẫy giới từ (PREPOSITION):</b> Dùng <code className="rounded bg-white px-1 font-mono">by + mốc thời gian</code> cho hạn chót hoàn thành thay vì <code className="rounded bg-white px-1 font-mono">until</code>.
+                    <strong className="font-semibold text-slate-900">Bẫy giới từ (PREPOSITION):</strong> Dùng <code className="rounded border border-rose-200/70 bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800">by + mốc thời gian</code> cho hạn chót hoàn thành thay vì <code className="rounded border border-rose-200/70 bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-800">until</code>.
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-3 text-white">
+                <div className="flex items-center justify-between rounded-2xl bg-slate-900 px-4 py-3.5 text-white">
                   <div className="flex items-center gap-2 text-xs font-semibold">
                     <Target className="h-4 w-4 text-brand-400" aria-hidden="true" /> Daily Sprint &amp; Flashcard SM-2
                   </div>
@@ -129,14 +130,17 @@ export default function Landing() {
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mb-10 max-w-2xl space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600">Công cụ luyện thi cốt lõi</span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <h2 className="font-display text-2xl font-bold leading-[1.28] tracking-tight text-slate-900 sm:text-3xl">
               Mọi công cụ cần thiết để biến lỗi sai thành điểm số thật
             </h2>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
             {PILLARS.map((p) => (
-              <div key={p.title} className="card flex flex-col justify-between gap-4 hover:shadow-card-hover">
+              <div
+                key={p.title}
+                className="card flex flex-col justify-between gap-4 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card-hover"
+              >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${p.accent}`}>
@@ -144,7 +148,7 @@ export default function Landing() {
                     </div>
                     <span className="badge bg-slate-100 text-slate-600">{p.tag}</span>
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900">{p.title}</h3>
+                  <h3 className="font-display text-lg font-bold leading-[1.35] text-slate-900">{p.title}</h3>
                   <p className="text-sm leading-relaxed text-slate-600">{p.text}</p>
                 </div>
               </div>
@@ -159,8 +163,8 @@ export default function Landing() {
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-200">
                 <Gauge className="h-4 w-4" aria-hidden="true" /> Bắt đầu ngay hôm nay
               </div>
-              <h2 className="text-2xl font-extrabold sm:text-3xl">Làm bài Test nhanh 15 phút để vẽ bản đồ điểm yếu</h2>
-              <p className="max-w-xl text-sm text-brand-100">
+              <h2 className="font-display text-2xl font-bold leading-[1.28] sm:text-3xl">Làm bài Test nhanh 15 phút để vẽ bản đồ điểm yếu</h2>
+              <p className="max-w-xl text-sm leading-relaxed text-brand-100">
                 Miễn phí cho bộ đề tiêu chuẩn và 600 từ vựng nền tảng. Đăng nhập Google để nhận lộ trình cá nhân hóa.
               </p>
             </div>

@@ -48,7 +48,7 @@ export function Modal({ open, onClose, title, children, wide }: {
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
       onMouseDown={onClose}
     >
       <div
@@ -76,10 +76,10 @@ export function Modal({ open, onClose, title, children, wide }: {
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="space-y-1">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/75 pb-5">
+      <div className="space-y-1.5">
         <h1 className="h1">{title}</h1>
-        {subtitle && <p className="text-sm text-slate-600 sm:text-base">{subtitle}</p>}
+        {subtitle && <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">{subtitle}</p>}
       </div>
       {action}
     </div>

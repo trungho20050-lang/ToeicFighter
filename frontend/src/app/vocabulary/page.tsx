@@ -301,7 +301,7 @@ export default function VocabularyPage() {
               className={cn(
                 "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition",
                 focus === k
-                  ? "border-brand-600 bg-brand-600 text-white shadow-xs"
+                  ? "border-brand-600 bg-brand-600 text-white shadow-sm"
                   : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700",
               )}
             >
@@ -515,7 +515,7 @@ export default function VocabularyPage() {
                   type="button"
                   onClick={() => speakWord(curQ.item.word)}
                   aria-label="Phát âm từ câu hỏi"
-                  className="cursor-pointer rounded-full bg-white p-2 text-brand-700 shadow-xs hover:bg-brand-50"
+                  className="cursor-pointer rounded-full bg-white p-2 text-brand-700 shadow-sm hover:bg-brand-50"
                 >
                   <Volume2 className="h-4 w-4" aria-hidden="true" />
                 </button>

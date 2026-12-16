@@ -83,7 +83,7 @@ export function BrandLogo({
         <span
           translate="no"
           className={cn(
-            "font-extrabold tracking-tight leading-none",
+            "font-display font-bold tracking-tight leading-none",
             TEXT_SIZES[size],
             isDark ? "text-white" : "text-slate-900",
           )}

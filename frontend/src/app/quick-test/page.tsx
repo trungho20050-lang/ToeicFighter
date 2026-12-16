@@ -190,7 +190,7 @@ export default function QuickTestPage() {
                 s.done
                   ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
                   : current
-                  ? "border-brand-500 bg-brand-50/80 text-brand-900 shadow-xs"
+                  ? "border-brand-500 bg-brand-50/80 text-brand-900 shadow-sm"
                   : "border-slate-200 bg-white text-slate-400",
               )}
             >

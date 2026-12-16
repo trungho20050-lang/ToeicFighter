@@ -109,7 +109,7 @@ export function ExamMediaImage({
           aria-modal="true"
           aria-label="Xem ảnh phóng to"
           onClick={() => setZoomSrc(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}

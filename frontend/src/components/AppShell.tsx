@@ -269,11 +269,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Desktop Context Topbar */}
-        <header className="sticky top-0 z-20 hidden h-14 items-center justify-between border-b border-slate-200/80 bg-white/90 px-6 backdrop-blur lg:flex lg:px-8">
-          <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-500">
+        <header className="sticky top-0 z-20 hidden h-14 items-center justify-between border-b border-slate-200/80 bg-white/90 px-6 backdrop-blur-md lg:flex lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-slate-500">
             <span className="truncate">{activeCrumb.group}</span>
             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-            <span className="truncate font-bold text-slate-900">{activeCrumb.label}</span>
+            <span className="truncate font-display text-sm font-bold text-slate-900">{activeCrumb.label}</span>
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
@@ -300,7 +300,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Mobile Header */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md lg:hidden">
           <Link href="/dashboard" className="inline-flex items-center rounded-xl py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
             <BrandLogo variant="full" theme="light" size="sm" />
           </Link>

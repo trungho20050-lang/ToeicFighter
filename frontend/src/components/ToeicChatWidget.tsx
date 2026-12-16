@@ -363,7 +363,7 @@ export function ToeicChatWidget() {
                   <div key={m.id} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
                     <div
                       className={cn(
-                        "max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-2xs",
+                        "max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-sm",
                         m.role === "user"
                           ? "rounded-br-sm bg-brand-600 text-white"
                           : "rounded-bl-sm border border-slate-200 bg-white text-slate-700",
@@ -374,7 +374,7 @@ export function ToeicChatWidget() {
                         {m.streaming && (
                           <span
                             aria-hidden="true"
-                            className="ml-0.5 inline-block h-3 w-1.5 animate-pulse rounded-xs bg-brand-500 align-middle"
+                            className="ml-0.5 inline-block h-3 w-1.5 animate-pulse rounded-sm bg-brand-500 align-middle"
                           />
                         )}
                       </div>
