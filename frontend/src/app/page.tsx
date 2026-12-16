@@ -53,7 +53,7 @@ export default function Landing() {
                 Triết lý Weakness-First · Chuẩn thi máy 990
               </span>
 
-              <h1 className="font-display text-3xl font-extrabold leading-[1.24] tracking-[-0.02em] text-slate-900 sm:text-4xl lg:text-[2.95rem]">
+              <h1 className="font-display text-3xl/[1.32] font-extrabold tracking-[-0.015em] text-slate-900 sm:text-4xl/[1.28] lg:text-[2.85rem]/[1.26]">
                 Xóa đúng{" "}
                 <span className="text-brand-600">điểm mù</span> —
                 <br className="hidden sm:inline" /> tăng điểm TOEIC nhanh trong{" "}
@@ -130,7 +130,7 @@ export default function Landing() {
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mb-10 max-w-2xl space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-600">Công cụ luyện thi cốt lõi</span>
-            <h2 className="font-display text-2xl font-bold leading-[1.28] tracking-tight text-slate-900 sm:text-3xl">
+            <h2 className="font-display text-2xl/[1.32] font-bold tracking-tight text-slate-900 sm:text-3xl/[1.28]">
               Mọi công cụ cần thiết để biến lỗi sai thành điểm số thật
             </h2>
           </div>
@@ -163,7 +163,7 @@ export default function Landing() {
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-200">
                 <Gauge className="h-4 w-4" aria-hidden="true" /> Bắt đầu ngay hôm nay
               </div>
-              <h2 className="font-display text-2xl font-bold leading-[1.28] sm:text-3xl">Làm bài Test nhanh 15 phút để vẽ bản đồ điểm yếu</h2>
+              <h2 className="font-display text-2xl/[1.32] font-bold sm:text-3xl/[1.28]">Làm bài Test nhanh 15 phút để vẽ bản đồ điểm yếu</h2>
               <p className="max-w-xl text-sm leading-relaxed text-brand-100">
                 Miễn phí cho bộ đề tiêu chuẩn và 600 từ vựng nền tảng. Đăng nhập Google để nhận lộ trình cá nhân hóa.
               </p>
