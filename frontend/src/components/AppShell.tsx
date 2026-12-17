@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, Users, UserCog, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight, Crown,
+  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, Users, UserCog, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight, Crown, Gamepad2,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -53,10 +53,16 @@ const BASE_GROUPS: NavGroup[] = [
       { href: "/analytics", label: "Phân tích & Pace", icon: LineChart },
     ],
   },
+  {
+    title: "Giải trí",
+    items: [
+      { href: "/minigames", label: "Minigame", icon: Gamepad2 },
+    ],
+  },
 ];
 
 const PUBLIC = ["/", "/login", "/register", "/logout", "/auth/callback", "/auth/verify-email"];
-const PUBLIC_OR_AUTH = ["/quick-test", "/vocabulary", "/pricing"];
+const PUBLIC_OR_AUTH = ["/quick-test", "/vocabulary", "/pricing", "/minigames"];
 const HIDE_CHAT_ROUTES = [
   "/login",
   "/register",

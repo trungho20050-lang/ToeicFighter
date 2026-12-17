@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BookOpen, Flame, Gauge, Home, LayoutDashboard, Library, Menu, X,
+  BookOpen, Flame, Gamepad2, Gauge, Home, LayoutDashboard, Library, Menu, X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { api } from "@/lib/api";
@@ -17,6 +17,7 @@ const PUBLIC_NAV = [
   { href: "/vocabulary", label: "600 Từ vựng", icon: BookOpen },
   { href: "/quick-test", label: "Test nhanh", icon: Gauge },
   { href: "/exams", label: "Kho đề thi", icon: Library },
+  { href: "/minigames", label: "Minigame", icon: Gamepad2 },
 ];
 
 export function SiteHeader() {
