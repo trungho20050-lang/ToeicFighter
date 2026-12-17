@@ -15,7 +15,6 @@ export function buildVerificationEmailHtml(params: {
 }): string {
   const digits = params.code.split("");
   const origin = params.siteOrigin.replace(/\/$/, "");
-  const photoUrl = `${origin}/media/images/beloved-teacher.jpg`;
   const logoUrl = `${origin}/brand/logo-full-dark.png`;
   const safeName = escapeHtml(params.fullName || "bạn");
 
@@ -65,7 +64,7 @@ export function buildVerificationEmailHtml(params: {
 
           <!-- Greeting & 5-digit OTP -->
           <tr>
-            <td style="padding:30px 28px 18px;">
+            <td style="padding:30px 28px 28px;">
               <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#334155;">
                 Xin chào <strong style="color:#0f172a;">${safeName}</strong>,
                 <br />
@@ -81,38 +80,6 @@ export function buildVerificationEmailHtml(params: {
               <p style="margin:0;text-align:center;font-size:12.5px;color:#64748b;">
                 Mã có hiệu lực trong <strong style="color:#ea580c;">5 phút</strong> · Vui lòng không chia sẻ mã này với bất kỳ ai.
               </p>
-            </td>
-          </tr>
-
-          <!-- Divider -->
-          <tr>
-            <td style="padding:8px 28px;">
-              <div style="height:1px;background:linear-gradient(90deg,transparent,#cbd5e1,transparent);"></div>
-            </td>
-          </tr>
-
-          <!-- Beloved Teacher Photo Card -->
-          <tr>
-            <td align="center" style="padding:18px 28px 28px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:440px;background:#fffbf5;border:1px solid #fed7aa;border-radius:20px;overflow:hidden;">
-                <tr>
-                  <td style="padding:14px 14px 10px;">
-                    <img
-                      src="${photoUrl}"
-                      alt="đây là giáo Viên mà chủ web gấc iu <3"
-                      width="412"
-                      style="display:block;width:100%;max-width:412px;height:auto;border-radius:14px;border:1px solid #fde68a;"
-                    />
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding:6px 18px 18px;">
-                    <p style="margin:0;font-size:16px;font-weight:700;line-height:1.5;color:#c2410c;font-style:italic;">
-                      đây là giáo Viên mà chủ web gấc iu &lt;3
-                    </p>
-                  </td>
-                </tr>
-              </table>
             </td>
           </tr>
 
@@ -195,7 +162,7 @@ export async function sendGoogleLoginOtpEmail(params: {
     siteOrigin: params.siteOrigin,
   });
   const subject = `[ToeicPulse] Mã xác nhận đăng nhập: ${params.code}`;
-  const text = `Xin chào ${params.fullName},\n\nMã xác nhận đăng nhập Google của bạn tại ToeicPulse là: ${params.code} (hiệu lực 5 phút).\n\nđây là giáo Viên mà chủ web gấc iu <3`;
+  const text = `Xin chào ${params.fullName},\n\nMã xác nhận đăng nhập Google của bạn tại ToeicPulse là: ${params.code} (hiệu lực 5 phút).`;
 
   return deliverMail({ toEmail: params.toEmail, subject, text, html });
 }
