@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Flame, Target, CalendarClock, Layers, BookX, Zap, Compass, ArrowRight,
+  Flame, Target, CalendarClock, Layers, Zap, Compass, ArrowRight,
   CheckCircle2, Trophy, PlayCircle, TrendingUp, Pencil, Sparkles,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -64,7 +64,6 @@ export default function DashboardPage() {
   const gap = d.targetScore && d.latestScore !== null ? d.targetScore - d.latestScore : null;
   const pct = d.targetScore && d.latestScore !== null ? Math.min(100, Math.round((d.latestScore / d.targetScore) * 100)) : 0;
   const totalCards = d.totalFlashcards ?? d.dueFlashcards;
-  const totalMistakes = d.totalMistakes ?? d.dueMistakes;
   const radarByPart = new Map(d.radar.map((r) => [r.part, r]));
 
   const formattedExamDate = d.user?.examDate ? EXAM_DATE_FMT.format(new Date(d.user.examDate)) : null;
@@ -243,7 +242,7 @@ export default function DashboardPage() {
           </div>
         </Link>
 
-        <Link href="/flashcards" className="card-interactive flex flex-col justify-between gap-3 lg:col-span-3">
+        <Link href="/flashcards" className="card-interactive flex flex-col justify-between gap-3 lg:col-span-6">
           <div className="flex items-center justify-between gap-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
               <Layers className="h-5 w-5" aria-hidden="true" />
@@ -258,7 +257,7 @@ export default function DashboardPage() {
             </span>
           </div>
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Flashcard SRS</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Flashcard</div>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="font-mono text-3xl font-extrabold tabular-nums text-brand-700">
                 {d.dueFlashcards}
@@ -271,38 +270,6 @@ export default function DashboardPage() {
           </div>
           <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs font-bold text-brand-700">
             <span>{d.dueFlashcards > 0 ? "Ôn ngay" : "Mở kho thẻ"}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </div>
-        </Link>
-
-        <Link href="/mistakes" className="card-interactive flex flex-col justify-between gap-3 lg:col-span-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
-              <BookX className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <span
-              className={cn(
-                "badge",
-                d.dueMistakes > 0 ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700",
-              )}
-            >
-              {d.dueMistakes > 0 ? "Cần luyện" : "Sạch lỗi"}
-            </span>
-          </div>
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Sổ tay lỗi sai</div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="font-mono text-3xl font-extrabold tabular-nums text-rose-600">
-                {d.dueMistakes}
-              </span>
-              <span className="text-sm font-semibold text-slate-600">câu cần luyện bù</span>
-            </div>
-            <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
-              Tổng {totalMistakes} lỗi đã ghi nhận
-            </div>
-          </div>
-          <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs font-bold text-brand-700">
-            <span>{d.dueMistakes > 0 ? "Luyện bù" : "Xem sổ lỗi"}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
         </Link>

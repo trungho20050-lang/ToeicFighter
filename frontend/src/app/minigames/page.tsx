@@ -54,7 +54,7 @@ export default function MinigamesPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
-        title="Góc Giải Trí · Minigame"
+        title="Giải Trí"
         subtitle="Thư giãn giữa các phiên luyện TOEIC với Tic-Tac-Toe, Tetris và Cờ Vua — hỗ trợ 1 vs Bot (AI) và 2 Người chơi (2vs2 / PvP)."
       />
 

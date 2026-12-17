@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard, Library, Compass, Zap, BookX, Layers, LineChart, Settings, Users, UserCog, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight, Crown, Gamepad2,
+  LayoutDashboard, Library, Compass, Zap, Layers, LineChart, Settings, Users, UserCog, LogOut, Menu, X, Flame, Gauge, BookOpen, MessageSquareText, ChevronRight, Crown, Gamepad2,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -19,6 +19,7 @@ import type { User } from "@/types/toeic";
 interface NavItem {
   href: string;
   label: string;
+  title?: string;
   icon: typeof LayoutDashboard;
 }
 
@@ -39,7 +40,7 @@ const BASE_GROUPS: NavGroup[] = [
   {
     title: "Luyện thi & Đánh giá",
     items: [
-      { href: "/quick-test", label: "Test nhanh", icon: Gauge },
+      { href: "/quick-test", label: "ĐGNL", title: "Đánh giá năng lực", icon: Gauge },
       { href: "/exams", label: "Kho đề thi", icon: Library },
       { href: "/placement", label: "Placement 15p", icon: Compass },
     ],
@@ -47,16 +48,15 @@ const BASE_GROUPS: NavGroup[] = [
   {
     title: "Từ vựng & Củng cố",
     items: [
-      { href: "/vocabulary", label: "600 Từ vựng", icon: BookOpen },
-      { href: "/flashcards", label: "Flashcard SRS", icon: Layers },
-      { href: "/mistakes", label: "Sổ lỗi sai", icon: BookX },
-      { href: "/analytics", label: "Phân tích & Pace", icon: LineChart },
+      { href: "/vocabulary", label: "Từ Vựng", icon: BookOpen },
+      { href: "/flashcards", label: "Flashcard", icon: Layers },
+      { href: "/analytics", label: "Phân Tích", icon: LineChart },
     ],
   },
   {
-    title: "Giải trí",
+    title: "Tiện ích",
     items: [
-      { href: "/minigames", label: "Minigame", icon: Gamepad2 },
+      { href: "/minigames", label: "Giải Trí", icon: Gamepad2 },
     ],
   },
 ];
@@ -148,7 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         title: "Quản trị",
         items: [
           { href: "/admin/users", label: "Quản lý User", icon: UserCog },
-          { href: "/admin/leads", label: "Khách hàng (Leads)", icon: Users },
+          { href: "/admin/leads", label: "Khách Hàng", icon: Users },
           { href: "/admin/exams", label: "Admin CMS", icon: Settings },
         ],
       },
@@ -217,22 +217,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const renderNavGroups = (ariaLabel: string) => (
-    <nav aria-label={ariaLabel} className="space-y-5">
+    <nav aria-label={ariaLabel} className="space-y-3.5">
       {groups.map((grp) => (
         <div key={grp.title}>
-          <div className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="mb-1 px-2.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
             {grp.title}
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-0.5">
             {grp.items.map((it) => {
               const active = pathname === it.href || pathname.startsWith(it.href + "/");
               return (
                 <Link
                   key={it.href}
                   href={it.href}
+                  title={it.title}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group flex min-h-[40px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
+                    "group flex min-h-[36px] items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13.5px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
                     active
                       ? "bg-brand-600 text-white shadow-sm"
                       : "text-slate-600 hover:bg-brand-50/80 hover:text-brand-800",
@@ -256,7 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   const userSummaryCard = (
-    <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-3">
+    <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-2.5">
       <div className="flex items-center gap-2.5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white">
           {getInitials(user?.fullName, user?.email)}
@@ -327,22 +328,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Sticky Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white px-4 py-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto lg:overscroll-contain">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200/80 bg-white px-3.5 py-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-hidden">
         <Link
           href="/dashboard"
-          className="mb-6 inline-flex items-center rounded-xl px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="mb-3 inline-flex shrink-0 items-center rounded-xl border-b border-slate-100 px-2 pb-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           <BrandLogo variant="full" theme="light" size="md" />
         </Link>
 
-        <div className="flex-1">{renderNavGroups("Điều hướng chính")}</div>
+        <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+          {renderNavGroups("Điều hướng chính")}
+        </div>
 
-        <div className="mt-6 space-y-2.5 border-t border-slate-100 pt-4">
+        <div className="mt-3 shrink-0 space-y-2 border-t border-slate-100 pt-3">
           {userSummaryCard}
           <button
             type="button"
             onClick={doLogout}
-            className="btn-ghost w-full justify-start text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+            className="btn-ghost w-full justify-start py-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-700"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" /> Đăng xuất
           </button>
@@ -386,9 +389,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
             <Link
               href="/quick-test"
+              title="Đánh giá năng lực"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-brand-300 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
-              <Gauge className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" /> Test nhanh
+              <Gauge className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" /> ĐGNL
             </Link>
             <button
               type="button"
@@ -467,7 +471,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto pr-1">{renderNavGroups("Điều hướng di động")}</div>
+              <div className="sidebar-scroll flex-1 overflow-y-auto overscroll-contain pr-1">{renderNavGroups("Điều hướng di động")}</div>
 
               <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-4">
                 {userSummaryCard}

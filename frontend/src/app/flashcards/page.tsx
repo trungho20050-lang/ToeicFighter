@@ -145,7 +145,7 @@ export default function FlashcardsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Flashcard SRS Ngữ cảnh"
+        title="Flashcard"
         subtitle="Ôn tập từ vựng theo thuật toán lặp lại ngắt quãng SM-2 gắn liền câu ví dụ và giữ chuỗi học mỗi ngày."
         action={
           <button onClick={() => setOpenAdd(true)} className="btn-primary">

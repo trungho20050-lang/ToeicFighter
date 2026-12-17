@@ -170,16 +170,16 @@ export default function QuickTestPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
-        title="Test nhanh trình độ TOEIC"
+        title="ĐGNL (Đánh giá năng lực)"
         subtitle="Kiểm tra nhanh năng lực 7 Part trong ~10–15 phút. Yêu cầu đăng nhập Google và xác thực số điện thoại bằng mã OTP."
       />
 
       {/* 3-Step Verification Progress Stepper */}
-      <ol aria-label="Tiến trình xác thực Test nhanh" className="grid gap-3 sm:grid-cols-3">
+      <ol aria-label="Tiến trình xác thực ĐGNL" className="grid gap-3 sm:grid-cols-3">
         {[
           { step: 1, title: "Đăng nhập Google", done: isGoogle, icon: ShieldCheck },
           { step: 2, title: "Xác thực SĐT (OTP)", done: isPhoneVerified, icon: Phone },
-          { step: 3, title: "Làm bài Test nhanh", done: phase === "result", icon: Gauge },
+          { step: 3, title: "Làm bài ĐGNL", done: phase === "result", icon: Gauge },
         ].map((s) => {
           const current = activeStep === s.step && !s.done;
           return (
@@ -349,7 +349,7 @@ export default function QuickTestPage() {
           </div>
           <button onClick={startQuickTest} disabled={busy} className="btn-accent mx-auto px-7 py-3.5 text-base">
             {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-5 w-5" aria-hidden="true" />}
-            Bắt đầu Test nhanh ngay
+            Bắt đầu ĐGNL ngay
           </button>
         </div>
       )}

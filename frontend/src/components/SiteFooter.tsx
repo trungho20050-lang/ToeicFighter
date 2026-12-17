@@ -6,19 +6,18 @@ import { useAuthStore } from "@/stores/authStore";
 import { useChatStore } from "@/stores/chatStore";
 
 const EXAM_LINKS = [
-  { href: "/quick-test", label: "Test nhanh trình độ" },
+  { href: "/quick-test", label: "ĐGNL (Đánh giá năng lực)" },
   { href: "/exams", label: "Kho đề thi 7 Part" },
   { href: "/placement", label: "Placement thích ứng 15p" },
   { href: "/daily-sprint", label: "Daily Sprint mỗi ngày" },
 ];
 
 const STUDY_LINKS = [
-  { href: "/vocabulary", label: "600 Từ vựng cơ bản" },
-  { href: "/flashcards", label: "Flashcard SRS SM-2" },
-  { href: "/mistakes", label: "Sổ tay lỗi sai AI" },
-  { href: "/analytics", label: "Phân tích & Pace Tracker" },
+  { href: "/vocabulary", label: "Từ Vựng" },
+  { href: "/flashcards", label: "Flashcard" },
+  { href: "/analytics", label: "Phân Tích" },
   { href: "/pricing", label: "Gói học PRO" },
-  { href: "/minigames", label: "Minigame giải trí" },
+  { href: "/minigames", label: "Giải Trí" },
 ];
 
 export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" }) {
@@ -39,19 +38,19 @@ export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" 
 
           <nav aria-label="Liên kết nhanh cuối trang" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <Link href="/vocabulary" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
-              600 Từ vựng
+              Từ Vựng
             </Link>
             <Link href="/exams" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
               Kho đề thi
             </Link>
-            <Link href="/quick-test" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
-              Test nhanh
+            <Link href="/quick-test" title="Đánh giá năng lực" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
+              ĐGNL
             </Link>
             <Link href="/pricing" className="font-semibold text-accent-600 transition-colors hover:text-accent-700">
               Gói PRO
             </Link>
             <Link href="/minigames" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
-              Minigame
+              Giải Trí
             </Link>
             <button
               type="button"

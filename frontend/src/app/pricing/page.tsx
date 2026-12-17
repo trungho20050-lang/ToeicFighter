@@ -36,7 +36,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     highlight: true,
   },
   {
-    feature: "AI phân tích bẫy & lỗi sai chi tiết",
+    feature: "AI phân tích bẫy & câu làm sai chi tiết",
     freeValue: `${PRO_LIMITS.FREE_AI_EXPLAIN_PER_DAY} lượt phân tích / ngày`,
     proValue: "Không giới hạn lượt phân tích",
     highlight: true,
@@ -48,18 +48,18 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     highlight: true,
   },
   {
-    feature: "Flashcard SRS (Thuật toán SM-2)",
+    feature: "Flashcard (Thuật toán SM-2)",
     freeValue: `Tối đa ${PRO_LIMITS.FREE_FLASHCARDS_MAX} thẻ lưu trữ`,
     proValue: "Không giới hạn số lượng thẻ",
     highlight: true,
   },
   {
-    feature: "Bộ 600 Từ vựng TOEIC thiết yếu",
+    feature: "Từ Vựng (600 từ TOEIC thiết yếu)",
     freeValue: "Đầy đủ 15 chủ đề + phát âm",
     proValue: "Đầy đủ 15 chủ đề + phát âm",
   },
   {
-    feature: "Test nhanh & Placement thích ứng 15p",
+    feature: "ĐGNL (Đánh giá năng lực) & Placement 15p",
     freeValue: "Miễn phí",
     proValue: "Miễn phí",
   },
