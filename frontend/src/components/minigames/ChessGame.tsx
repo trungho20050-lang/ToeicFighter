@@ -71,12 +71,14 @@ export function ChessGame({
   const fxIdRef = useRef(0);
   const glideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shakeDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number | null>(null);
 
   const clearFxTimers = useCallback(() => {
     if (glideTimerRef.current) clearTimeout(glideTimerRef.current);
     if (fxTimerRef.current) clearTimeout(fxTimerRef.current);
+    if (shakeDelayTimerRef.current) clearTimeout(shakeDelayTimerRef.current);
     if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
   }, []);
@@ -139,16 +141,18 @@ export function ChessGame({
       if (isCapture || heavyImpact) {
         const targetShake = heavyImpact ? "heavy" : "light";
         setShakeMode("none");
-        rafRef.current = requestAnimationFrame(() => {
-          setShakeMode(targetShake);
-        });
-        shakeTimerRef.current = setTimeout(() => setShakeMode("none"), 360);
+        shakeDelayTimerRef.current = setTimeout(() => {
+          rafRef.current = requestAnimationFrame(() => {
+            setShakeMode(targetShake);
+          });
+        }, 105);
+        shakeTimerRef.current = setTimeout(() => setShakeMode("none"), 415);
       } else {
         setShakeMode("none");
       }
 
-      glideTimerRef.current = setTimeout(() => setGliding(false), 245);
-      fxTimerRef.current = setTimeout(() => setMoveFx(null), 420);
+      glideTimerRef.current = setTimeout(() => setGliding(false), 190);
+      fxTimerRef.current = setTimeout(() => setMoveFx(null), 430);
     },
     [clearFxTimers],
   );
@@ -200,7 +204,7 @@ export function ChessGame({
       if (move && !cancelled) {
         commitMove(state, move);
       }
-    }, 150);
+    }, 380);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -464,23 +468,19 @@ export function ChessGame({
               {/* Gliding moving piece */}
               {gliding && (
                 <div
-                  className="absolute flex items-center justify-center"
-                  style={{
-                    left: `${dispCol(moveFx.toC) * 12.5}%`,
-                    top: `${dispRow(moveFx.toR) * 12.5}%`,
-                    width: "12.5%",
-                    height: "12.5%",
-                  }}
+                  className="animate-chess-glide absolute flex items-center justify-center"
+                  style={
+                    {
+                      left: `${dispCol(moveFx.toC) * 12.5}%`,
+                      top: `${dispRow(moveFx.toR) * 12.5}%`,
+                      width: "12.5%",
+                      height: "12.5%",
+                      "--from-x": `${(dispCol(moveFx.fromC) - dispCol(moveFx.toC)) * 100}%`,
+                      "--from-y": `${(dispRow(moveFx.fromR) - dispRow(moveFx.toR)) * 100}%`,
+                    } as CSSProperties
+                  }
                 >
-                  <div
-                    className="animate-chess-glide flex h-[82%] w-[82%] items-center justify-center"
-                    style={
-                      {
-                        "--from-x": `${(dispCol(moveFx.fromC) - dispCol(moveFx.toC)) * 122}%`,
-                        "--from-y": `${(dispRow(moveFx.fromR) - dispRow(moveFx.toR)) * 122}%`,
-                      } as CSSProperties
-                    }
-                  >
+                  <div className="animate-chess-settle flex h-[82%] w-[82%] items-center justify-center">
                     <ChessPieceSvg
                       type={moveFx.piece.type}
                       color={moveFx.piece.color}
@@ -493,23 +493,19 @@ export function ChessGame({
               {/* Gliding castling rook */}
               {gliding && moveFx.rookMove && (
                 <div
-                  className="absolute flex items-center justify-center"
-                  style={{
-                    left: `${dispCol(moveFx.rookMove.toC) * 12.5}%`,
-                    top: `${dispRow(moveFx.rookMove.toR) * 12.5}%`,
-                    width: "12.5%",
-                    height: "12.5%",
-                  }}
+                  className="animate-chess-glide absolute flex items-center justify-center"
+                  style={
+                    {
+                      left: `${dispCol(moveFx.rookMove.toC) * 12.5}%`,
+                      top: `${dispRow(moveFx.rookMove.toR) * 12.5}%`,
+                      width: "12.5%",
+                      height: "12.5%",
+                      "--from-x": `${(dispCol(moveFx.rookMove.fromC) - dispCol(moveFx.rookMove.toC)) * 100}%`,
+                      "--from-y": `${(dispRow(moveFx.rookMove.fromR) - dispRow(moveFx.rookMove.toR)) * 100}%`,
+                    } as CSSProperties
+                  }
                 >
-                  <div
-                    className="animate-chess-glide flex h-[82%] w-[82%] items-center justify-center"
-                    style={
-                      {
-                        "--from-x": `${(dispCol(moveFx.rookMove.fromC) - dispCol(moveFx.rookMove.toC)) * 122}%`,
-                        "--from-y": `${(dispRow(moveFx.rookMove.fromR) - dispRow(moveFx.rookMove.toR)) * 122}%`,
-                      } as CSSProperties
-                    }
-                  >
+                  <div className="animate-chess-settle flex h-[82%] w-[82%] items-center justify-center">
                     <ChessPieceSvg
                       type={moveFx.rookMove.piece.type}
                       color={moveFx.rookMove.piece.color}

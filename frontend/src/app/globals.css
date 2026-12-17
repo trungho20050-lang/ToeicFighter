@@ -266,16 +266,25 @@ mark.hl-pink { background: #fbcfe8; border-radius: 3px; padding: 0 2px; }
   animation-play-state: paused !important;
 }
 
-/* Chess Minigame Smooth Glide, Capture Impact & Board Shake */
+/* Chess Minigame Crisp Glide, Capture Impact & Board Shake */
 @keyframes chessPieceGlide {
-  0% {
-    transform: translate3d(var(--from-x, 0%), var(--from-y, 0%), 0) scale(1.08);
+  from {
+    transform: translate3d(var(--from-x, 0%), var(--from-y, 0%), 0);
   }
-  50% {
-    transform: translate3d(calc(var(--from-x, 0%) * 0.45), calc(var(--from-y, 0%) * 0.45), 0) scale(1.13);
+  to {
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes chessPieceSettle {
+  0% {
+    transform: scale(1.06);
+  }
+  80% {
+    transform: scale(1.02);
   }
   100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
+    transform: scale(1);
   }
 }
 
@@ -286,7 +295,7 @@ mark.hl-pink { background: #fbcfe8; border-radius: 3px; padding: 0 2px; }
   }
   100% {
     opacity: 0;
-    transform: scale(0.35) rotate(18deg);
+    transform: scale(0.32) rotate(18deg);
   }
 }
 
@@ -352,35 +361,41 @@ mark.hl-pink { background: #fbcfe8; border-radius: 3px; padding: 0 2px; }
 }
 
 .animate-chess-glide {
-  animation: chessPieceGlide 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: chessPieceGlide 185ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform;
+}
+
+.animate-chess-settle {
+  animation: chessPieceSettle 185ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform;
 }
 
 .animate-chess-captured {
-  animation: chessCapturedFade 300ms ease-out forwards;
+  animation: chessCapturedFade 230ms cubic-bezier(0.22, 1, 0.36, 1) 105ms both;
   will-change: transform, opacity;
 }
 
 .animate-chess-ring {
-  animation: chessImpactRing 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: chessImpactRing 300ms cubic-bezier(0.16, 1, 0.3, 1) 105ms both;
   will-change: transform, opacity;
 }
 
 .animate-chess-spark {
-  animation: chessSparkBurst 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: chessSparkBurst 300ms cubic-bezier(0.16, 1, 0.3, 1) 105ms both;
   will-change: transform, opacity;
 }
 
 .animate-chess-shake {
-  animation: chessBoardShake 280ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: chessBoardShake 260ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 .animate-chess-shake-heavy {
-  animation: chessBoardShakeHeavy 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: chessBoardShakeHeavy 310ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-chess-glide,
+  .animate-chess-settle,
   .animate-chess-captured,
   .animate-chess-ring,
   .animate-chess-spark,
