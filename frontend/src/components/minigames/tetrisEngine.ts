@@ -3,7 +3,23 @@ import type { BotDifficulty } from "./types";
 export const BOARD_COLS = 10;
 export const BOARD_ROWS = 20;
 
-export type TetrominoType = "I" | "O" | "T" | "S" | "Z" | "J" | "L";
+export type PieceSetMode = "extended" | "classic";
+
+export type TetrominoType =
+  | "I"
+  | "O"
+  | "T"
+  | "S"
+  | "Z"
+  | "J"
+  | "L"
+  | "PLUS"
+  | "U"
+  | "BIG_L"
+  | "I5"
+  | "DOT"
+  | "MINI_L";
+
 export type CellValue = TetrominoType | "G" | null;
 export type TetrisBoard = CellValue[][];
 
@@ -15,16 +31,34 @@ export interface ActivePiece {
   rot: number;
 }
 
+export interface ClearBurstEvent {
+  id: number;
+  rows: number[];
+  rowColors: (string | null)[][];
+  count: number;
+  combo: number;
+  backToBack: boolean;
+  garbageSent: number;
+  label: string;
+}
+
 export interface TetrisState {
+  pieceSet: PieceSetMode;
   board: TetrisBoard;
   active: ActivePiece;
-  next: TetrominoType;
+  queue: TetrominoType[];
   bag: TetrominoType[];
+  hold: TetrominoType | null;
+  holdUsed: boolean;
   score: number;
   lines: number;
   level: number;
+  combo: number;
+  backToBack: boolean;
   gameOver: boolean;
   lastCleared: number;
+  lastClear: ClearBurstEvent | null;
+  eventSeq: number;
 }
 
 export const PIECE_COLORS: Record<TetrominoType | "G", string> = {
@@ -35,6 +69,12 @@ export const PIECE_COLORS: Record<TetrominoType | "G", string> = {
   Z: "#ef4444",
   J: "#3b82f6",
   L: "#f97316",
+  PLUS: "#d946ef",
+  U: "#ec4899",
+  BIG_L: "#f59e0b",
+  I5: "#0ea5e9",
+  DOT: "#facc15",
+  MINI_L: "#84cc16",
   G: "#64748b",
 };
 
@@ -74,9 +114,51 @@ export const SHAPES: Record<TetrominoType, number[][]> = {
     [1, 1, 1],
     [0, 0, 0],
   ],
+  PLUS: [
+    [0, 1, 0],
+    [1, 1, 1],
+    [0, 1, 0],
+  ],
+  U: [
+    [1, 0, 1],
+    [1, 1, 1],
+    [0, 0, 0],
+  ],
+  BIG_L: [
+    [1, 0, 0],
+    [1, 0, 0],
+    [1, 1, 1],
+  ],
+  I5: [
+    [0, 0, 0, 0, 0],
+    [1, 1, 1, 1, 1],
+    [0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0],
+  ],
+  DOT: [[1]],
+  MINI_L: [
+    [1, 0],
+    [1, 1],
+  ],
 };
 
-const ALL_TYPES: TetrominoType[] = ["I", "O", "T", "S", "Z", "J", "L"];
+const CLASSIC_TYPES: TetrominoType[] = ["I", "O", "T", "S", "Z", "J", "L"];
+const EXTENDED_TYPES: TetrominoType[] = [
+  "I",
+  "O",
+  "T",
+  "S",
+  "Z",
+  "J",
+  "L",
+  "PLUS",
+  "U",
+  "BIG_L",
+  "I5",
+  "DOT",
+  "MINI_L",
+];
 
 export function createEmptyBoard(): TetrisBoard {
   return Array.from({ length: BOARD_ROWS }, () => Array<CellValue>(BOARD_COLS).fill(null));
@@ -86,8 +168,8 @@ export function cloneBoard(board: TetrisBoard): TetrisBoard {
   return board.map((row) => [...row]);
 }
 
-function shuffleBag(): TetrominoType[] {
-  const arr = [...ALL_TYPES];
+function shuffleBag(pieceSet: PieceSetMode): TetrominoType[] {
+  const arr = [...(pieceSet === "extended" ? EXTENDED_TYPES : CLASSIC_TYPES)];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -95,10 +177,19 @@ function shuffleBag(): TetrominoType[] {
   return arr;
 }
 
-function drawFromBag(bag: TetrominoType[]): { type: TetrominoType; nextBag: TetrominoType[] } {
-  const working = bag.length > 0 ? [...bag] : shuffleBag();
-  const type = working.pop()!;
-  return { type, nextBag: working.length > 0 ? working : shuffleBag() };
+function fillQueue(
+  existingQueue: TetrominoType[],
+  existingBag: TetrominoType[],
+  pieceSet: PieceSetMode,
+  minSize = 4,
+): { queue: TetrominoType[]; bag: TetrominoType[] } {
+  const queue = [...existingQueue];
+  let bag = existingBag.length > 0 ? [...existingBag] : shuffleBag(pieceSet);
+  while (queue.length < minSize) {
+    if (bag.length === 0) bag = shuffleBag(pieceSet);
+    queue.push(bag.pop()!);
+  }
+  return { queue, bag };
 }
 
 export function rotateMatrixCW(matrix: number[][]): number[][] {
@@ -115,7 +206,8 @@ export function rotateMatrixCW(matrix: number[][]): number[][] {
 function spawnPiece(type: TetrominoType): ActivePiece {
   const matrix = SHAPES[type].map((r) => [...r]);
   const x = Math.floor((BOARD_COLS - matrix[0].length) / 2);
-  return { type, matrix, x, y: 0, rot: 0 };
+  const hasEmptyTop = matrix[0].every((v) => v === 0);
+  return { type, matrix, x, y: hasEmptyTop ? -1 : 0, rot: 0 };
 }
 
 export function canPlace(board: TetrisBoard, matrix: number[][], offsetX: number, offsetY: number): boolean {
@@ -131,19 +223,27 @@ export function canPlace(board: TetrisBoard, matrix: number[][], offsetX: number
   return true;
 }
 
-export function createInitialTetrisState(): TetrisState {
-  const first = drawFromBag(shuffleBag());
-  const second = drawFromBag(first.nextBag);
+export function createInitialTetrisState(pieceSet: PieceSetMode = "extended"): TetrisState {
+  const firstBag = shuffleBag(pieceSet);
+  const firstType = firstBag.pop()!;
+  const filled = fillQueue([], firstBag, pieceSet, 4);
   return {
+    pieceSet,
     board: createEmptyBoard(),
-    active: spawnPiece(first.type),
-    next: second.type,
-    bag: second.nextBag,
+    active: spawnPiece(firstType),
+    queue: filled.queue,
+    bag: filled.bag,
+    hold: null,
+    holdUsed: false,
     score: 0,
     lines: 0,
     level: 1,
+    combo: 0,
+    backToBack: false,
     gameOver: false,
     lastCleared: 0,
+    lastClear: null,
+    eventSeq: 0,
   };
 }
 
@@ -160,15 +260,20 @@ export function movePiece(state: TetrisState, dx: number, dy: number): TetrisSta
 }
 
 export function rotatePiece(state: TetrisState): TetrisState {
-  if (state.gameOver || state.active.type === "O") return state;
+  if (state.gameOver || state.active.type === "O" || state.active.type === "DOT" || state.active.type === "PLUS") {
+    return state;
+  }
   const rotated = rotateMatrixCW(state.active.matrix);
   const kicks = [
     [0, 0],
     [-1, 0],
     [1, 0],
-    [0, -1],
     [-2, 0],
     [2, 0],
+    [0, -1],
+    [-1, -1],
+    [1, -1],
+    [0, -2],
   ];
   for (const [kx, ky] of kicks) {
     if (canPlace(state.board, rotated, state.active.x + kx, state.active.y + ky)) {
@@ -187,6 +292,38 @@ export function rotatePiece(state: TetrisState): TetrisState {
   return state;
 }
 
+export function holdActivePiece(state: TetrisState): TetrisState {
+  if (state.gameOver || state.holdUsed) return state;
+  const currentType = state.active.type;
+  if (state.hold) {
+    const swapped = spawnPiece(state.hold);
+    if (!canPlace(state.board, swapped.matrix, swapped.x, swapped.y)) {
+      return state;
+    }
+    return {
+      ...state,
+      active: swapped,
+      hold: currentType,
+      holdUsed: true,
+    };
+  }
+
+  const [nextType, ...restQueue] = state.queue;
+  const filled = fillQueue(restQueue, state.bag, state.pieceSet, 4);
+  const spawned = spawnPiece(nextType);
+  if (!canPlace(state.board, spawned.matrix, spawned.x, spawned.y)) {
+    return state;
+  }
+  return {
+    ...state,
+    active: spawned,
+    queue: filled.queue,
+    bag: filled.bag,
+    hold: currentType,
+    holdUsed: true,
+  };
+}
+
 export function computeGhostY(board: TetrisBoard, active: ActivePiece): number {
   let y = active.y;
   while (canPlace(board, active.matrix, active.x, y + 1)) {
@@ -195,17 +332,26 @@ export function computeGhostY(board: TetrisBoard, active: ActivePiece): number {
   return y;
 }
 
-export function garbageForLines(cleared: number): number {
-  if (cleared === 2) return 1;
-  if (cleared === 3) return 2;
-  if (cleared >= 4) return 4;
-  return 0;
+export function garbageForClear(cleared: number, combo: number): number {
+  let base = 0;
+  if (cleared === 2) base = 1;
+  else if (cleared === 3) base = 2;
+  else if (cleared === 4) base = 4;
+  else if (cleared >= 5) base = 6;
+  if (cleared >= 1 && combo >= 4) base += 2;
+  else if (cleared >= 1 && combo >= 2) base += 1;
+  return base;
 }
 
 export function lockPieceAndClearLines(
   board: TetrisBoard,
   active: ActivePiece,
-): { board: TetrisBoard; cleared: number } {
+): {
+  board: TetrisBoard;
+  cleared: number;
+  clearedRows: number[];
+  clearedRowColors: (string | null)[][];
+} {
   const nextBoard = cloneBoard(board);
   for (let r = 0; r < active.matrix.length; r++) {
     for (let c = 0; c < active.matrix[r].length; c++) {
@@ -218,40 +364,104 @@ export function lockPieceAndClearLines(
     }
   }
 
-  let cleared = 0;
+  const clearedRows: number[] = [];
+  const clearedRowColors: (string | null)[][] = [];
   const remaining: TetrisBoard = [];
+
   for (let r = 0; r < BOARD_ROWS; r++) {
     if (nextBoard[r].every((cell) => cell !== null)) {
-      cleared++;
+      clearedRows.push(r);
+      clearedRowColors.push(nextBoard[r].map((cell) => (cell ? PIECE_COLORS[cell] : null)));
     } else {
       remaining.push(nextBoard[r]);
     }
   }
 
+  const cleared = clearedRows.length;
   while (remaining.length < BOARD_ROWS) {
     remaining.unshift(Array<CellValue>(BOARD_COLS).fill(null));
   }
-  return { board: remaining, cleared };
+  return { board: remaining, cleared, clearedRows, clearedRowColors };
 }
 
-function finalizeLock(state: TetrisState, lockedBoard: TetrisBoard, cleared: number, dropBonus: number): TetrisState {
-  const linePoints = [0, 100, 300, 500, 800][Math.min(4, cleared)] ?? 800;
+function buildClearLabel(cleared: number, combo: number, b2b: boolean): string {
+  const base =
+    cleared >= 5
+      ? "PENTRIS!!!"
+      : cleared === 4
+        ? "TETRIS!!"
+        : cleared === 3
+          ? "TRIPLE!!"
+          : cleared === 2
+            ? "DOUBLE!"
+            : "CLEAR";
+  const parts: string[] = [];
+  if (b2b && cleared >= 4) parts.push("B2B");
+  parts.push(base);
+  if (combo >= 2) parts.push(`COMBO x${combo}`);
+  return parts.join(" · ");
+}
+
+function finalizeLock(
+  state: TetrisState,
+  lockedBoard: TetrisBoard,
+  cleared: number,
+  clearedRows: number[],
+  clearedRowColors: (string | null)[][],
+  dropBonus: number,
+): { nextState: TetrisState; garbageSent: number } {
+  const nextCombo = cleared > 0 ? state.combo + 1 : 0;
+  const isQuadOrMore = cleared >= 4;
+  const isB2B = cleared > 0 ? isQuadOrMore && state.backToBack : state.backToBack;
+  const nextBackToBack = cleared > 0 ? isQuadOrMore : state.backToBack;
+
+  const baseTable = [0, 100, 300, 500, 800, 1400];
+  let linePoints = (baseTable[Math.min(5, cleared)] ?? 1400) * state.level;
+  if (isB2B && isQuadOrMore) linePoints = Math.round(linePoints * 1.5);
+  const comboPoints = nextCombo > 1 ? 50 * nextCombo * state.level : 0;
+
   const totalLines = state.lines + cleared;
   const level = Math.floor(totalLines / 10) + 1;
-  const nextDraw = drawFromBag(state.bag);
-  const nextActive = spawnPiece(state.next);
+  const [nextType, ...restQueue] = state.queue;
+  const filled = fillQueue(restQueue, state.bag, state.pieceSet, 4);
+  const nextActive = spawnPiece(nextType);
   const canSpawn = canPlace(lockedBoard, nextActive.matrix, nextActive.x, nextActive.y);
 
+  const garbageSent = garbageForClear(cleared, nextCombo);
+  const nextSeq = cleared > 0 ? state.eventSeq + 1 : state.eventSeq;
+  const lastClear: ClearBurstEvent | null =
+    cleared > 0
+      ? {
+          id: nextSeq,
+          rows: clearedRows,
+          rowColors: clearedRowColors,
+          count: cleared,
+          combo: nextCombo,
+          backToBack: isB2B && isQuadOrMore,
+          garbageSent,
+          label: buildClearLabel(cleared, nextCombo, isB2B),
+        }
+      : state.lastClear;
+
   return {
-    board: lockedBoard,
-    active: nextActive,
-    next: nextDraw.type,
-    bag: nextDraw.nextBag,
-    score: state.score + linePoints * level + dropBonus,
-    lines: totalLines,
-    level,
-    gameOver: !canSpawn,
-    lastCleared: cleared,
+    nextState: {
+      ...state,
+      board: lockedBoard,
+      active: nextActive,
+      queue: filled.queue,
+      bag: filled.bag,
+      holdUsed: false,
+      score: state.score + linePoints + comboPoints + dropBonus,
+      lines: totalLines,
+      level,
+      combo: nextCombo,
+      backToBack: nextBackToBack,
+      gameOver: !canSpawn,
+      lastCleared: cleared,
+      lastClear,
+      eventSeq: nextSeq,
+    },
+    garbageSent,
   };
 }
 
@@ -267,11 +477,8 @@ export function stepGravity(state: TetrisState): { nextState: TetrisState; garba
       garbageSent: 0,
     };
   }
-  const { board, cleared } = lockPieceAndClearLines(state.board, state.active);
-  return {
-    nextState: finalizeLock(state, board, cleared, 0),
-    garbageSent: garbageForLines(cleared),
-  };
+  const locked = lockPieceAndClearLines(state.board, state.active);
+  return finalizeLock(state, locked.board, locked.cleared, locked.clearedRows, locked.clearedRowColors, 0);
 }
 
 export function hardDrop(state: TetrisState): { nextState: TetrisState; garbageSent: number } {
@@ -279,11 +486,15 @@ export function hardDrop(state: TetrisState): { nextState: TetrisState; garbageS
   const targetY = computeGhostY(state.board, state.active);
   const dropRows = Math.max(0, targetY - state.active.y);
   const droppedPiece: ActivePiece = { ...state.active, y: targetY };
-  const { board, cleared } = lockPieceAndClearLines(state.board, droppedPiece);
-  return {
-    nextState: finalizeLock(state, board, cleared, dropRows * 2),
-    garbageSent: garbageForLines(cleared),
-  };
+  const locked = lockPieceAndClearLines(state.board, droppedPiece);
+  return finalizeLock(
+    state,
+    locked.board,
+    locked.cleared,
+    locked.clearedRows,
+    locked.clearedRowColors,
+    dropRows * 2,
+  );
 }
 
 export function addGarbageLines(state: TetrisState, count: number): TetrisState {
@@ -297,8 +508,8 @@ export function addGarbageLines(state: TetrisState, count: number): TetrisState 
     topTrimmed.push(row);
   }
 
-  let nextY = Math.max(0, state.active.y - clamped);
-  while (nextY > 0 && !canPlace(topTrimmed, state.active.matrix, state.active.x, nextY)) {
+  let nextY = Math.max(-1, state.active.y - clamped);
+  while (nextY > -2 && !canPlace(topTrimmed, state.active.matrix, state.active.x, nextY)) {
     nextY--;
   }
   const valid = canPlace(topTrimmed, state.active.matrix, state.active.x, nextY);
@@ -346,14 +557,21 @@ export function findBestBotPlacement(
   piece: ActivePiece,
   difficulty: BotDifficulty,
 ): { targetRot: number; targetX: number } {
-  const maxRot = piece.type === "O" ? 1 : piece.type === "I" || piece.type === "S" || piece.type === "Z" ? 2 : 4;
+  const maxRot =
+    piece.type === "O" || piece.type === "DOT" || piece.type === "PLUS"
+      ? 1
+      : piece.type === "I" || piece.type === "I5" || piece.type === "S" || piece.type === "Z"
+        ? 2
+        : 4;
   const candidates: { targetRot: number; targetX: number; score: number }[] = [];
 
   let mat = SHAPES[piece.type].map((r) => [...r]);
+  const startY = mat[0].every((v) => v === 0) ? -1 : 0;
+
   for (let rot = 0; rot < maxRot; rot++) {
-    for (let x = -2; x < BOARD_COLS + 1; x++) {
-      if (!canPlace(board, mat, x, 0)) continue;
-      let y = 0;
+    for (let x = -3; x <= BOARD_COLS + 1; x++) {
+      if (!canPlace(board, mat, x, startY)) continue;
+      let y = startY;
       while (canPlace(board, mat, x, y + 1)) y++;
       const sim = lockPieceAndClearLines(board, { type: piece.type, matrix: mat, x, y, rot });
       const baseScore = evaluateBoardHeuristic(sim.board, sim.cleared);
