@@ -18,7 +18,7 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Phân Tích" subtitle="Hiểu điểm mạnh, điểm yếu và tốc độ làm bài của bạn." />
+      <PageHeader title="Phân tích" subtitle="Hiểu điểm mạnh, điểm yếu và tốc độ làm bài của bạn." />
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card"><h3 className="mb-2 font-bold">Radar 7 Part</h3>{radar.data && <Radar7PartsChart data={radar.data} />}</div>
         <div className="card">

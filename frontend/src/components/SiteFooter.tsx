@@ -13,11 +13,11 @@ const EXAM_LINKS = [
 ];
 
 const STUDY_LINKS = [
-  { href: "/vocabulary", label: "Từ Vựng" },
+  { href: "/vocabulary", label: "Từ vựng" },
   { href: "/flashcards", label: "Flashcard" },
-  { href: "/analytics", label: "Phân Tích" },
+  { href: "/analytics", label: "Phân tích" },
   { href: "/pricing", label: "Gói học PRO" },
-  { href: "/minigames", label: "Giải Trí" },
+  { href: "/minigames", label: "Giải trí" },
 ];
 
 export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" }) {
@@ -38,19 +38,19 @@ export function SiteFooter({ variant = "full" }: { variant?: "full" | "compact" 
 
           <nav aria-label="Liên kết nhanh cuối trang" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <Link href="/vocabulary" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
-              Từ Vựng
+              Từ vựng
             </Link>
             <Link href="/exams" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
               Kho đề thi
             </Link>
-            <Link href="/quick-test" title="Đánh giá năng lực" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
+            <Link href="/quick-test" title="ĐGNL (Đánh giá năng lực)" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
               ĐGNL
             </Link>
             <Link href="/pricing" className="font-semibold text-accent-600 transition-colors hover:text-accent-700">
               Gói PRO
             </Link>
             <Link href="/minigames" className="font-medium text-slate-600 transition-colors hover:text-brand-700">
-              Giải Trí
+              Giải trí
             </Link>
             <button
               type="button"

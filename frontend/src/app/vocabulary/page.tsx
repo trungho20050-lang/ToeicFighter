@@ -181,7 +181,7 @@ export default function VocabularyPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Từ Vựng"
+        title="Từ vựng"
         subtitle="15 chủ đề cốt lõi thường gặp nhất trong Ngữ pháp (Part 5–6), Bài nghe (Part 1–4) và Đọc hiểu (Part 7)."
         action={
           <div className="flex flex-wrap items-center gap-2">

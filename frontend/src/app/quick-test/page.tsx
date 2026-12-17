@@ -70,7 +70,7 @@ export default function QuickTestPage() {
 
   useEffect(() => {
     if (!accessToken) return;
-    api.get<User>("/users/me").then(setUser).catch(() => {});
+    api.get<User>("/users/me").then(setUser).catch(() => { });
   }, [accessToken, setUser]);
 
   useEffect(() => {
@@ -175,11 +175,11 @@ export default function QuickTestPage() {
       />
 
       {/* 3-Step Verification Progress Stepper */}
-      <ol aria-label="Tiến trình xác thực ĐGNL" className="grid gap-3 sm:grid-cols-3">
+      <ol aria-label="Tiến trình xác thực Test nhanh" className="grid gap-3 sm:grid-cols-3">
         {[
           { step: 1, title: "Đăng nhập Google", done: isGoogle, icon: ShieldCheck },
           { step: 2, title: "Xác thực SĐT (OTP)", done: isPhoneVerified, icon: Phone },
-          { step: 3, title: "Làm bài ĐGNL", done: phase === "result", icon: Gauge },
+          { step: 3, title: "Làm bài Test nhanh", done: phase === "result", icon: Gauge },
         ].map((s) => {
           const current = activeStep === s.step && !s.done;
           return (
@@ -190,8 +190,8 @@ export default function QuickTestPage() {
                 s.done
                   ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
                   : current
-                  ? "border-brand-500 bg-brand-50/80 text-brand-900 shadow-sm"
-                  : "border-slate-200 bg-white text-slate-400",
+                    ? "border-brand-500 bg-brand-50/80 text-brand-900 shadow-sm"
+                    : "border-slate-200 bg-white text-slate-400",
               )}
             >
               <span
@@ -200,8 +200,8 @@ export default function QuickTestPage() {
                   s.done
                     ? "bg-emerald-600 text-white"
                     : current
-                    ? "bg-brand-600 text-white"
-                    : "bg-slate-100 text-slate-500",
+                      ? "bg-brand-600 text-white"
+                      : "bg-slate-100 text-slate-500",
                 )}
               >
                 {s.done ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : s.step}
@@ -349,7 +349,7 @@ export default function QuickTestPage() {
           </div>
           <button onClick={startQuickTest} disabled={busy} className="btn-accent mx-auto px-7 py-3.5 text-base">
             {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-5 w-5" aria-hidden="true" />}
-            Bắt đầu ĐGNL ngay
+            Bắt đầu Test nhanh ngay
           </button>
         </div>
       )}

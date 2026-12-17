@@ -14,10 +14,10 @@ import type { User } from "@/types/toeic";
 
 const PUBLIC_NAV = [
   { href: "/", label: "Trang chủ", icon: Home },
-  { href: "/vocabulary", label: "Từ Vựng", icon: BookOpen },
+  { href: "/vocabulary", label: "Từ vựng", icon: BookOpen },
   { href: "/quick-test", label: "ĐGNL", icon: Gauge },
   { href: "/exams", label: "Kho đề thi", icon: Library },
-  { href: "/minigames", label: "Giải Trí", icon: Gamepad2 },
+  { href: "/minigames", label: "Giải trí", icon: Gamepad2 },
 ];
 
 export function SiteHeader() {

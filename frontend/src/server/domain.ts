@@ -147,12 +147,12 @@ export function diagnosePlacement(
       ? {
           day,
           focus: `Tổng ôn cuối tuần${targetScore ? ` (mục tiêu ${targetScore})` : ""}`,
-          tasks: ["Làm 1 Mini Test 7 Part kiểm tra tiến độ", "Xem lại Sổ lỗi sai & AI Mistake Analyzer", "Ôn sạch thẻ Flashcard SRS"],
+          tasks: ["Làm 1 Mini Test 7 Part kiểm tra tiến độ", "Ôn lại câu sai & giải thích AI", "Ôn sạch thẻ Flashcard"],
         }
       : {
           day,
           focus: `Xóa điểm mù Part ${w.part} – ${w.label}`,
-          tasks: ["Hoàn thành Daily Sprint 15 phút", `Luyện 6–10 câu Part ${w.part}`, "Lưu 3–5 từ vựng ngữ cảnh vào Flashcard SRS"],
+          tasks: ["Hoàn thành Daily Sprint 15 phút", `Luyện 6–10 câu Part ${w.part}`, "Lưu 3–5 từ vựng ngữ cảnh vào Flashcard"],
         };
   });
 

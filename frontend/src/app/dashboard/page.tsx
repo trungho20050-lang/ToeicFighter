@@ -206,11 +206,11 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Row 2: Balanced Bento Action Row (6 + 3 + 3) */}
+      {/* Row 2: Balanced Bento Action Row (8 + 4) */}
       <div className="grid gap-4 lg:grid-cols-12">
         <Link
           href="/daily-sprint"
-          className="card-interactive flex flex-col justify-between gap-4 border-brand-200 bg-gradient-to-br from-brand-50/90 via-white to-accent-50/40 lg:col-span-6"
+          className="card-interactive flex flex-col justify-between gap-4 border-brand-200 bg-gradient-to-br from-brand-50/90 via-white to-accent-50/40 lg:col-span-8"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-2">
@@ -242,7 +242,7 @@ export default function DashboardPage() {
           </div>
         </Link>
 
-        <Link href="/flashcards" className="card-interactive flex flex-col justify-between gap-3 lg:col-span-6">
+        <Link href="/flashcards" className="card-interactive flex flex-col justify-between gap-3 lg:col-span-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
               <Layers className="h-5 w-5" aria-hidden="true" />

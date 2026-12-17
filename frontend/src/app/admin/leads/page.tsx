@@ -162,7 +162,7 @@ export default function AdminLeadsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Khách Hàng"
+        title="Khách hàng"
         subtitle="Tổng hợp học viên đã để lại số điện thoại, xác thực OTP và điểm ĐGNL TOEIC để tư vấn lộ trình học thêm."
         action={
           <div className="flex flex-wrap items-center gap-2">

@@ -172,7 +172,7 @@ export default function DailySprintPage() {
     <div className="space-y-6">
       <PageHeader
         title="Daily Sprint 15 phút"
-        subtitle={`Gói bài cá nhân hóa ngày ${sp.date} (~${sp.estimatedMinutes} phút): Từ vựng SRS → Sổ lỗi sai → Luyện điểm yếu.`}
+        subtitle={`Gói bài cá nhân hóa ngày ${sp.date} (~${sp.estimatedMinutes} phút): Flashcard → Ôn lại câu sai → Luyện điểm yếu.`}
       />
 
       {/* Overall Sprint Progress */}
