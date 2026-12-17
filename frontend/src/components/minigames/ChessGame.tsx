@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { RotateCcw, Undo2, RefreshCw, Trophy, Cpu, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BotDifficulty, GameMode } from "./types";
@@ -14,6 +14,7 @@ import {
   type ChessMove,
   type ChessState,
   type Color,
+  type Piece,
 } from "./chessEngine";
 import { ChessPieceSvg } from "./ChessPieces";
 
@@ -25,6 +26,30 @@ const PROMO_NAMES: Record<"q" | "r" | "b" | "n", string> = {
   b: "Tượng",
   n: "Mã",
 };
+
+const CAPTURE_SPARKS = [
+  { sx: "26px", sy: "-10px" },
+  { sx: "14px", sy: "-24px" },
+  { sx: "-16px", sy: "-22px" },
+  { sx: "-26px", sy: "8px" },
+  { sx: "-12px", sy: "24px" },
+  { sx: "20px", sy: "20px" },
+];
+
+interface MoveFx {
+  id: number;
+  piece: Piece;
+  fromR: number;
+  fromC: number;
+  toR: number;
+  toC: number;
+  rookMove?: { piece: Piece; fromR: number; fromC: number; toR: number; toC: number } | null;
+  capturedPiece?: Piece | null;
+  capturedR?: number;
+  capturedC?: number;
+  isCapture: boolean;
+  heavyImpact: boolean;
+}
 
 export function ChessGame({
   mode,
@@ -39,6 +64,94 @@ export function ChessGame({
   const [manualFlip, setManualFlip] = useState(false);
   const [autoFlipPvp, setAutoFlipPvp] = useState(false);
   const [pendingPromo, setPendingPromo] = useState<ChessMove[] | null>(null);
+  const [moveFx, setMoveFx] = useState<MoveFx | null>(null);
+  const [gliding, setGliding] = useState(false);
+  const [shakeMode, setShakeMode] = useState<"none" | "light" | "heavy">("none");
+
+  const fxIdRef = useRef(0);
+  const glideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  const clearFxTimers = useCallback(() => {
+    if (glideTimerRef.current) clearTimeout(glideTimerRef.current);
+    if (fxTimerRef.current) clearTimeout(fxTimerRef.current);
+    if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  useEffect(() => clearFxTimers, [clearFxTimers]);
+
+  const commitMove = useCallback(
+    (currentState: ChessState, mv: ChessMove) => {
+      const movingPiece = currentState.board[mv.fromR][mv.fromC];
+      if (!movingPiece) return;
+
+      const oppColor: Color = movingPiece.color === "w" ? "b" : "w";
+      const capturedPiece = mv.isEnPassant
+        ? ({ type: "p", color: oppColor } as Piece)
+        : currentState.board[mv.toR][mv.toC];
+      const capturedR = mv.isEnPassant ? mv.fromR : mv.toR;
+      const capturedC = mv.toC;
+      const isCapture = Boolean(capturedPiece);
+
+      let rookMove: MoveFx["rookMove"] = null;
+      if (mv.isCastling === "K") {
+        const rook = currentState.board[mv.fromR][7];
+        if (rook) rookMove = { piece: rook, fromR: mv.fromR, fromC: 7, toR: mv.fromR, toC: 5 };
+      } else if (mv.isCastling === "Q") {
+        const rook = currentState.board[mv.fromR][0];
+        if (rook) rookMove = { piece: rook, fromR: mv.fromR, fromC: 0, toR: mv.fromR, toC: 3 };
+      }
+
+      const nextState = applyChessMove(currentState, mv, true);
+      const arrivedPiece: Piece = mv.promotion
+        ? { type: mv.promotion, color: movingPiece.color }
+        : movingPiece;
+      const checksOpp = isInCheck(nextState.board, nextState.turn);
+      const heavyImpact =
+        capturedPiece?.type === "q" || capturedPiece?.type === "r" || checksOpp;
+
+      clearFxTimers();
+      fxIdRef.current += 1;
+      const fxId = fxIdRef.current;
+
+      setHistory((prev) => [...prev, nextState]);
+      setSelected(null);
+      setPendingPromo(null);
+      setMoveFx({
+        id: fxId,
+        piece: arrivedPiece,
+        fromR: mv.fromR,
+        fromC: mv.fromC,
+        toR: mv.toR,
+        toC: mv.toC,
+        rookMove,
+        capturedPiece,
+        capturedR,
+        capturedC,
+        isCapture,
+        heavyImpact,
+      });
+      setGliding(true);
+
+      if (isCapture || heavyImpact) {
+        const targetShake = heavyImpact ? "heavy" : "light";
+        setShakeMode("none");
+        rafRef.current = requestAnimationFrame(() => {
+          setShakeMode(targetShake);
+        });
+        shakeTimerRef.current = setTimeout(() => setShakeMode("none"), 360);
+      } else {
+        setShakeMode("none");
+      }
+
+      glideTimerRef.current = setTimeout(() => setGliding(false), 245);
+      fxTimerRef.current = setTimeout(() => setMoveFx(null), 420);
+    },
+    [clearFxTimers],
+  );
 
   const state = history[history.length - 1];
   const status = useMemo(() => getGameStatus(state), [state]);
@@ -62,6 +175,10 @@ export function ChessGame({
   }, [selected, state, isBotTurn, gameEnded]);
 
   const resetGame = (nextPlayerColor: Color = playerColor) => {
+    clearFxTimers();
+    setMoveFx(null);
+    setGliding(false);
+    setShakeMode("none");
     setPlayerColor(nextPlayerColor);
     setHistory([createInitialChessState()]);
     setSelected(null);
@@ -81,16 +198,14 @@ export function ChessGame({
       if (cancelled) return;
       const move = pickBestChessMove(state, difficulty);
       if (move && !cancelled) {
-        const next = applyChessMove(state, move, true);
-        setHistory((prev) => [...prev, next]);
-        setSelected(null);
+        commitMove(state, move);
       }
-    }, 120);
+    }, 150);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [isBotTurn, state, difficulty]);
+  }, [isBotTurn, state, difficulty, commitMove]);
 
   const handleSquareClick = (r: number, c: number) => {
     if (gameEnded || isBotTurn || pendingPromo) return;
@@ -107,8 +222,7 @@ export function ChessGame({
           setPendingPromo(matching);
           return;
         }
-        setHistory((prev) => [...prev, applyChessMove(state, matching[0], true)]);
-        setSelected(null);
+        commitMove(state, matching[0]);
         return;
       }
     }
@@ -123,6 +237,10 @@ export function ChessGame({
 
   const handleUndo = () => {
     if (history.length <= 1 || isBotTurn) return;
+    clearFxTimers();
+    setMoveFx(null);
+    setGliding(false);
+    setShakeMode("none");
     setPendingPromo(null);
     setSelected(null);
     if (mode === "bot" && state.turn === playerColor && history.length >= 3) {
@@ -143,6 +261,8 @@ export function ChessGame({
 
   const displayRows = isFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   const displayCols = isFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const dispRow = (r: number) => (isFlipped ? 7 - r : r);
+  const dispCol = (c: number) => (isFlipped ? 7 - c : c);
 
   const movePairs: { num: number; w?: string; b?: string }[] = [];
   for (let i = 0; i < state.moveHistory.length; i += 2) {
@@ -208,8 +328,17 @@ export function ChessGame({
         </div>
 
         {/* 8x8 Board */}
-        <div className="relative w-full max-w-[464px] overflow-hidden rounded-xl border-2 border-slate-800 shadow-md">
-          <div className="grid grid-cols-8">
+        <div
+          className={cn(
+            "relative w-full max-w-[464px] rounded-xl border-2 border-slate-800 shadow-md",
+            shakeMode === "heavy"
+              ? "animate-chess-shake-heavy"
+              : shakeMode === "light"
+                ? "animate-chess-shake"
+                : undefined,
+          )}
+        >
+          <div className="grid grid-cols-8 overflow-hidden rounded-[10px]">
             {displayRows.map((r) =>
               displayCols.map((c) => {
                 const piece = state.board[r][c];
@@ -222,6 +351,11 @@ export function ChessGame({
                 const isCheckedKing =
                   piece?.type === "k" &&
                   ((piece.color === "w" && whiteKingChecked) || (piece.color === "b" && blackKingChecked));
+                const hideDuringGlide =
+                  gliding &&
+                  moveFx &&
+                  ((moveFx.toR === r && moveFx.toC === c) ||
+                    (moveFx.rookMove && moveFx.rookMove.toR === r && moveFx.rookMove.toC === c));
 
                 return (
                   <button
@@ -254,7 +388,11 @@ export function ChessGame({
                       <ChessPieceSvg
                         type={piece.type}
                         color={piece.color}
-                        className="h-[82%] w-[82%] drop-shadow-sm"
+                        className={cn(
+                          "h-[82%] w-[82%] drop-shadow-sm transition-transform duration-150",
+                          isSelected && "-translate-y-0.5 scale-110 drop-shadow-md",
+                          hideDuringGlide && "opacity-0",
+                        )}
                       />
                     )}
 
@@ -271,9 +409,121 @@ export function ChessGame({
             )}
           </div>
 
+          {/* Smooth Move & Capture VFX Overlay */}
+          {moveFx && (
+            <div key={moveFx.id} className="pointer-events-none absolute inset-0 z-20 overflow-visible">
+              {/* Vanishing captured piece */}
+              {moveFx.capturedPiece && moveFx.capturedR !== undefined && moveFx.capturedC !== undefined && (
+                <div
+                  className="absolute flex items-center justify-center"
+                  style={{
+                    left: `${dispCol(moveFx.capturedC) * 12.5}%`,
+                    top: `${dispRow(moveFx.capturedR) * 12.5}%`,
+                    width: "12.5%",
+                    height: "12.5%",
+                  }}
+                >
+                  <ChessPieceSvg
+                    type={moveFx.capturedPiece.type}
+                    color={moveFx.capturedPiece.color}
+                    className="animate-chess-captured h-[82%] w-[82%]"
+                  />
+                </div>
+              )}
+
+              {/* Capture shockwave & sparks */}
+              {moveFx.isCapture && (
+                <div
+                  className="absolute flex items-center justify-center"
+                  style={{
+                    left: `${dispCol(moveFx.toC) * 12.5}%`,
+                    top: `${dispRow(moveFx.toR) * 12.5}%`,
+                    width: "12.5%",
+                    height: "12.5%",
+                  }}
+                >
+                  <span
+                    className={cn(
+                      "animate-chess-ring absolute inset-1 rounded-full border-[3px]",
+                      moveFx.heavyImpact ? "border-rose-500" : "border-accent-500",
+                    )}
+                  />
+                  {CAPTURE_SPARKS.map((sp, idx) => (
+                    <span
+                      key={idx}
+                      className={cn(
+                        "animate-chess-spark absolute h-2 w-2 rounded-full",
+                        idx % 2 === 0 ? "bg-accent-500" : "bg-rose-500",
+                      )}
+                      style={{ "--sx": sp.sx, "--sy": sp.sy } as CSSProperties}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Gliding moving piece */}
+              {gliding && (
+                <div
+                  className="absolute flex items-center justify-center"
+                  style={{
+                    left: `${dispCol(moveFx.toC) * 12.5}%`,
+                    top: `${dispRow(moveFx.toR) * 12.5}%`,
+                    width: "12.5%",
+                    height: "12.5%",
+                  }}
+                >
+                  <div
+                    className="animate-chess-glide flex h-[82%] w-[82%] items-center justify-center"
+                    style={
+                      {
+                        "--from-x": `${(dispCol(moveFx.fromC) - dispCol(moveFx.toC)) * 122}%`,
+                        "--from-y": `${(dispRow(moveFx.fromR) - dispRow(moveFx.toR)) * 122}%`,
+                      } as CSSProperties
+                    }
+                  >
+                    <ChessPieceSvg
+                      type={moveFx.piece.type}
+                      color={moveFx.piece.color}
+                      className="h-full w-full drop-shadow-md"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Gliding castling rook */}
+              {gliding && moveFx.rookMove && (
+                <div
+                  className="absolute flex items-center justify-center"
+                  style={{
+                    left: `${dispCol(moveFx.rookMove.toC) * 12.5}%`,
+                    top: `${dispRow(moveFx.rookMove.toR) * 12.5}%`,
+                    width: "12.5%",
+                    height: "12.5%",
+                  }}
+                >
+                  <div
+                    className="animate-chess-glide flex h-[82%] w-[82%] items-center justify-center"
+                    style={
+                      {
+                        "--from-x": `${(dispCol(moveFx.rookMove.fromC) - dispCol(moveFx.rookMove.toC)) * 122}%`,
+                        "--from-y": `${(dispRow(moveFx.rookMove.fromR) - dispRow(moveFx.rookMove.toR)) * 122}%`,
+                      } as CSSProperties
+                    }
+                  >
+                    <ChessPieceSvg
+                      type={moveFx.rookMove.piece.type}
+                      color={moveFx.rookMove.piece.color}
+                      className="h-full w-full drop-shadow-md"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Promotion Picker Overlay */}
           {pendingPromo && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900/60 p-4">
+            <div className="absolute inset-0 z-30 flex items-center justify-center rounded-[10px] bg-slate-900/60 p-4">
               <div className="w-full max-w-xs rounded-2xl bg-white p-4 text-center shadow-xl">
                 <div className="mb-3 text-sm font-bold text-slate-900">Chọn quân phong cấp</div>
                 <div className="grid grid-cols-4 gap-2">
@@ -283,11 +533,7 @@ export function ChessGame({
                       <button
                         key={promo}
                         type="button"
-                        onClick={() => {
-                          setHistory((prev) => [...prev, applyChessMove(state, mv, true)]);
-                          setSelected(null);
-                          setPendingPromo(null);
-                        }}
+                        onClick={() => commitMove(state, mv)}
                         className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-slate-200 p-2 hover:border-brand-500 hover:bg-brand-50"
                       >
                         <ChessPieceSvg type={promo} color={state.turn} className="h-9 w-9" />
