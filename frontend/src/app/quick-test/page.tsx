@@ -8,7 +8,7 @@ import { API_BASE, api } from "@/lib/api";
 import { ErrorBox, PageHeader } from "@/components/ui";
 import { QuickQuestion } from "@/components/QuickQuestion";
 import { Radar7PartsChart } from "@/components/Charts";
-import { cn, errMsg } from "@/lib/utils";
+import { errMsg } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import type {
   PlacementAnswerResult,
@@ -173,44 +173,6 @@ export default function QuickTestPage() {
         title="ĐGNL (Đánh giá năng lực)"
         subtitle="Kiểm tra nhanh năng lực 7 Part trong ~10–15 phút. Yêu cầu đăng nhập Google và xác thực số điện thoại bằng mã OTP."
       />
-
-      {/* 3-Step Verification Progress Stepper */}
-      <ol aria-label="Tiến trình xác thực Test nhanh" className="grid gap-3 sm:grid-cols-3">
-        {[
-          { step: 1, title: "Đăng nhập Google", done: isGoogle, icon: ShieldCheck },
-          { step: 2, title: "Xác thực SĐT (OTP)", done: isPhoneVerified, icon: Phone },
-          { step: 3, title: "Làm bài Test nhanh", done: phase === "result", icon: Gauge },
-        ].map((s) => {
-          const current = activeStep === s.step && !s.done;
-          return (
-            <li
-              key={s.step}
-              className={cn(
-                "flex items-center gap-3 rounded-2xl border p-3.5 text-sm font-semibold transition",
-                s.done
-                  ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
-                  : current
-                    ? "border-brand-500 bg-brand-50/80 text-brand-900 shadow-sm"
-                    : "border-slate-200 bg-white text-slate-400",
-              )}
-            >
-              <span
-                className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-bold",
-                  s.done
-                    ? "bg-emerald-600 text-white"
-                    : current
-                      ? "bg-brand-600 text-white"
-                      : "bg-slate-100 text-slate-500",
-                )}
-              >
-                {s.done ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : s.step}
-              </span>
-              <span className="truncate">{s.title}</span>
-            </li>
-          );
-        })}
-      </ol>
 
       {err && <ErrorBox error={err} />}
 
