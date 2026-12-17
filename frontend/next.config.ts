@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,
+  serverExternalPackages: ["exceljs"],
   async headers() {
     return [
       {

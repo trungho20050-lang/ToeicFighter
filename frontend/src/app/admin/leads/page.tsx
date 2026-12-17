@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Check, CheckCircle2, Copy, Download, ExternalLink, Loader2, Mail, MessageCircle,
+  Check, CheckCircle2, Copy, Download, ExternalLink, FileSpreadsheet, Loader2, Mail, MessageCircle,
   Phone, PhoneCall, Search, ShieldAlert, Sparkles, Target, Users,
 } from "lucide-react";
 import { API_BASE, api } from "@/lib/api";
@@ -89,7 +89,7 @@ export default function AdminLeadsPage() {
   const [scope, setScope] = useState<"has_phone" | "verified" | "all">("has_phone");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [copiedPhone, setCopiedPhone] = useState("");
-  const [exportBusy, setExportBusy] = useState(false);
+  const [exportBusy, setExportBusy] = useState<"xlsx" | "csv" | null>(null);
   const [exportErr, setExportErr] = useState("");
 
   const queryKey = ["admin-leads", scope, statusFilter, qText];
@@ -129,11 +129,11 @@ export default function AdminLeadsPage() {
     setTimeout(() => setCopiedPhone(""), 1800);
   };
 
-  const handleExportCsv = async () => {
-    setExportBusy(true);
+  const handleExport = async (format: "xlsx" | "csv") => {
+    setExportBusy(format);
     setExportErr("");
     try {
-      const sp = new URLSearchParams({ scope, status: statusFilter });
+      const sp = new URLSearchParams({ scope, status: statusFilter, format });
       if (qText.trim()) sp.set("q", qText.trim());
       const res = await fetch(`${API_BASE}/api/admin/leads/export?${sp.toString()}`, {
         headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
@@ -143,7 +143,7 @@ export default function AdminLeadsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `toeicpulse-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `toeicpulse-leads-${new Date().toISOString().slice(0, 10)}.${format}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -151,7 +151,7 @@ export default function AdminLeadsPage() {
     } catch (e) {
       setExportErr(errMsg(e));
     } finally {
-      setExportBusy(false);
+      setExportBusy(null);
     }
   };
 
@@ -165,15 +165,35 @@ export default function AdminLeadsPage() {
         title="Khách hàng tiềm năng (Leads)"
         subtitle="Tổng hợp học viên đã để lại số điện thoại, xác thực OTP và điểm Test nhanh TOEIC để tư vấn lộ trình học thêm."
         action={
-          <button
-            type="button"
-            disabled={exportBusy}
-            onClick={() => void handleExportCsv()}
-            className="btn-primary shrink-0"
-          >
-            {exportBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
-            Xuất Excel (CSV)
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={exportBusy !== null}
+              onClick={() => void handleExport("xlsx")}
+              className="btn-primary shrink-0"
+            >
+              {exportBusy === "xlsx" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              )}
+              Xuất Excel (.xlsx)
+            </button>
+            <button
+              type="button"
+              disabled={exportBusy !== null}
+              onClick={() => void handleExport("csv")}
+              className="btn-secondary shrink-0"
+              title="Tải bản CSV thô"
+            >
+              {exportBusy === "csv" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              CSV
+            </button>
+          </div>
         }
       />
 
